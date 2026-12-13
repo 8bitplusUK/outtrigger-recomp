@@ -1,0 +1,404 @@
+/* Outtrigger menu theme: "Console Light" (the owner's design, MenuTemplate/Console-Light-html.zip).
+
+   Loaded AFTER dreamcomp's default theme (tools/dreamcomp/frontend/dreamcomp.rcss), so every rule
+   here overrides it, for both the launcher window and the in-game Esc panel. The panel's page
+   structure is dreamcomp's "console" layout (PortInfo::menu_layout in src/outtrigger.cpp).
+
+   Sizes in dp: 1 dp = 1 px at a 720 px tall window (the design's 1280x720 artboard is 1:1).
+   Colours: #rrggbb or rgba(r, g, b, 0-255). RCSS reference: https://mikke89.github.io/RmlUiDoc/
+
+   Palette (change here and in the rules below):
+     page #e9eaec   card #ffffff   tile #f0f0f0   ink #33363b   muted #5c6068
+     accent #169fe6 (focus / selected)   rule #b9bcc2   dark card #33363b   dark heading #9fd3f4
+
+   Preview every screen without starting the game:
+     outtrigger-recomp.exe --config ..\..\game\outtrigger.toml --launcher-screenshot <dir>\menu.png */
+
+body { font-family: Poppins; color: #33363b; background-color: #e9eaec; }
+body.ingame { background-color: transparent; }
+
+/* ==== launcher ================================================================================ */
+.band { background-color: #e9eaec; }
+#art { right: 48dp; top: auto; bottom: 40dp; height: 55dp; }
+#launcher { top: 16%; }
+#l-title { font-size: 58dp; font-weight: 800; letter-spacing: 0; color: #33363b; }
+#l-sub { font-size: 14dp; letter-spacing: 1dp; color: #5c6068; }
+#lmenu { margin-top: 44dp; }
+.litem {
+	width: 340dp;
+	height: 60dp;
+	line-height: 60dp;
+	margin: 0 auto 10dp auto;
+	border-radius: 30dp;
+	font-size: 19dp;
+	font-weight: 500;
+	letter-spacing: 0;
+	color: #33363b;
+	background-color: #ffffff;
+}
+.litem:hover { background-color: #dceffb; }
+.litem:focus { color: #ffffff; font-weight: 700; background-color: #169fe6; }
+#l-disc { color: #5c6068; font-size: 13dp; }
+#l-disc.ok { color: #2f8a4c; }
+#l-disc.bad { color: #c0392b; }
+#l-change { color: #5c6068; }
+#version, #l-hints { color: #5c6068; }
+.glyph, .key { color: #33363b; }
+.key { border-color: #b9bcc2; }
+
+/* ==== settings panel: page, header ============================================================ */
+#shade, body.ingame #shade { background-color: rgba(233, 234, 236, 255); }
+#panel.console, body.ingame #panel.console {
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	padding: 32dp 48dp;
+	box-sizing: border-box;
+	border-radius: 0;
+	background-color: #e9eaec;
+	color: #33363b;
+}
+#chead { display: flex; flex-direction: row; align-items: center; height: 66dp; }
+#crule { width: 1dp; height: 32dp; margin-right: 20dp; background-color: #b9bcc2; }
+#ctitles { flex: 1 1 auto; }
+#ctitle { font-size: 30dp; font-weight: 800; line-height: 1.2; }
+#csub { font-size: 12dp; color: #5c6068; }
+
+#cbody { flex: 1 1 0; display: flex; flex-direction: row; margin: 22dp 0; }
+
+/* ==== section pills (left) ==================================================================== */
+#panel.console #ptabs {
+	flex: 0 0 auto;
+	width: 250dp;
+	height: auto;
+	display: block;
+	padding: 0;
+	margin-right: 24dp;
+	border-bottom: 0;
+}
+#panel.console .ptab {
+	height: 60dp;
+	line-height: 60dp;
+	padding: 0 24dp;
+	margin-bottom: 10dp;
+	border-radius: 30dp;
+	border-bottom: 0;
+	font-size: 17dp;
+	font-weight: 500;
+	letter-spacing: 0;
+	color: #33363b;
+	background-color: #ffffff;
+}
+.tdot {
+	display: inline-block;
+	width: 10dp;
+	height: 10dp;
+	margin-right: 14dp;
+	vertical-align: middle;
+	border-radius: 5dp;
+	background-color: #b9bcc2;
+}
+#panel.console .ptab:hover { background-color: #dceffb; }
+#panel.console .ptab:focus { color: #33363b; background-color: #cfe8f8; }
+#panel.console .ptab.active { color: #ffffff; font-weight: 700; background-color: #169fe6; }
+#panel.console .ptab.active:focus { background-color: #0f86c4; }
+#panel.console .ptab.active .tdot { background-color: #ffffff; }
+
+/* ==== main card: heading, tiles, help ========================================================= */
+#pmain {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	margin-right: 24dp;
+	padding: 26dp 30dp;
+	border-radius: 22dp;
+	background-color: #ffffff;
+}
+#pmain-head { margin-bottom: 16dp; }
+#pmain-title { font-size: 26dp; font-weight: 800; }
+#pmain-sub { margin-left: 12dp; font-size: 13dp; color: #5c6068; }
+
+#panel.console #prows { flex: 1 1 0; width: 100%; padding: 0; overflow-y: auto; }
+#panel.console #prows.tiles {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-content: flex-start;
+}
+#panel.console #prows.tiles .prow {
+	position: relative;
+	width: 49%;
+	box-sizing: border-box;
+	height: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	padding: 14dp 18dp;
+	margin-bottom: 12dp;
+	border-left: 0;
+	border-radius: 16dp;
+	color: #33363b;
+	background-color: #f0f0f0;
+}
+#panel.console #prows.tiles .plabel { flex: 0 0 auto; font-size: 12dp; font-weight: 500; letter-spacing: 0; color: #5c6068; }
+#panel.console #prows.tiles .pvalue {
+	flex: 0 0 auto;
+	margin-top: 6dp;
+	justify-content: space-between;
+	font-size: 18dp;
+	font-weight: 700;
+	color: #33363b;
+}
+#panel.console #prows.tiles .val { min-width: 0; flex: 1 1 auto; }
+#panel.console #prows.tiles .chev { width: 24dp; height: 24dp; line-height: 22dp; font-size: 22dp; color: #33363b; }
+#panel.console #prows.tiles .pend { position: absolute; top: 14dp; right: 16dp; margin: 0; }
+#panel.console #prows.tiles .prow.pending .pend { background-color: #169fe6; }
+#panel.console #prows.tiles .prow.focusable:hover { background-color: #e3eef6; }
+#panel.console #prows.tiles .prow.focusable:focus { color: #ffffff; background-color: #169fe6; }
+#panel.console #prows.tiles .prow.focusable:focus .plabel { color: #e6f4fd; }
+#panel.console #prows.tiles .prow.focusable:focus .pvalue, #panel.console #prows.tiles .prow.focusable:focus .chev { color: #ffffff; }
+#panel.console #prows.tiles .prow.focusable.pending:focus .pend { background-color: #ffffff; }
+#panel.console #prows.tiles .badge { background-color: #dfe1e4; color: #5c6068; }
+#panel.console #prows.tiles .prow.focusable:focus .badge { background-color: #0f86c4; color: #ffffff; }
+/* sliders (volume, rumble) inside a tile */
+#panel.console #prows.tiles .slider { flex: 1 1 auto; width: auto; }
+#panel.console #prows.tiles .track { background-color: #d5d7db; }
+#panel.console #prows.tiles .fill { background-color: #169fe6; }
+#panel.console #prows.tiles .prow.focusable:focus .track { background-color: #0f86c4; }
+#panel.console #prows.tiles .prow.focusable:focus .fill { background-color: #ffffff; }
+#panel.console #prows.tiles .inline-button { background-color: #ffffff; color: #33363b; }
+#panel.console #prows.tiles .prow.focusable:focus .inline-button { background-color: #ffffff; color: #169fe6; }
+
+/* help for the focused option, under the tiles */
+#panel.console #pdesc {
+	flex: 0 0 auto;
+	padding: 14dp 4dp 0 4dp;
+	border-left: 0;
+	border-top: 1dp #e3e4e7;
+}
+#panel.console #pdesc-title { font-size: 15dp; font-weight: 600; margin-bottom: 4dp; letter-spacing: 0; color: #33363b; }
+#panel.console #pdesc-text { font-size: 13dp; line-height: 1.45; color: #5c6068; }
+#panel.console #pdesc-note { margin-top: 6dp; font-size: 12dp; color: #0f86c4; }
+
+/* full-width rows (Controls, Mods) on the white card */
+#panel.console #prows .prow, #panel.console .orow { border-left: 0; border-radius: 12dp; }
+#panel.console .plabel, #panel.console .oname, #panel.console .clabel, #panel.console .ccard-label { color: #33363b; }
+#panel.console .prow:focus, #panel.console .prow.focusable:focus, #panel.console .crow:hover { background-color: #e3eef6; }
+#panel.console .ctitle { color: #33363b; }
+#panel.console .chint, #panel.console .cdev2, #panel.console .cnote { color: #5c6068; }
+#panel.console .cdev { color: #33363b; }
+#panel.console .ccard { background-color: #f0f0f0; border-color: #e3e4e7; }
+#panel.console .cslot { color: #33363b; background-color: #f0f0f0; border-color: #d5d7db; }
+#panel.console .cslot:focus { color: #ffffff; background-color: #169fe6; border-color: #169fe6; }
+#panel.console .mini { color: #5c6068; }
+#panel.console .switch { background-color: #d5d7db; }
+#panel.console .switch.on { background-color: #169fe6; }
+
+/* ==== side column ============================================================================= */
+#paside { flex: 0 0 auto; width: 270dp; display: flex; flex-direction: column; }
+.acard { box-sizing: border-box; margin-bottom: 16dp; padding: 20dp 22dp; border-radius: 22dp; background-color: #ffffff; font-size: 12dp; color: #5c6068; }
+.acard-h { margin-bottom: 8dp; font-size: 13dp; font-weight: 600; letter-spacing: 1dp; color: #33363b; }
+.acard.dark { padding: 22dp; color: #c9ccd1; background-color: #33363b; }
+.acard.dark .acard-h { margin-bottom: 12dp; color: #9fd3f4; }
+.csmall { font-size: 12dp; color: #c9ccd1; }
+.cbig { margin-bottom: 4dp; font-size: 30dp; font-weight: 800; line-height: 1.2; color: #ffffff; }
+.cgap { margin-bottom: 16dp; }
+.cbtn { height: 46dp; line-height: 46dp; border-radius: 23dp; text-align: center; color: #ffffff; }
+.cbtn.primary { font-size: 15dp; font-weight: 700; background-color: #169fe6; }
+.cbtn.ghost { height: 42dp; line-height: 42dp; margin-top: 8dp; font-size: 13dp; border: 1dp #5c6068; }
+.cbtn.small { height: 34dp; line-height: 34dp; font-size: 12dp; }
+.cbtn.focusable:hover { background-color: #43474d; }
+.cbtn.focusable:focus { border: 2dp #9fd3f4; background-color: #43474d; }
+.cbtn.primary.focusable:hover, .cbtn.primary.focusable:focus { background-color: #0f86c4; }
+.cbtn.off { opacity: 0.35; }
+.cnote { margin-top: 6dp; font-size: 11dp; color: #9aa0a8; }
+#mhint .mupd-v { font-weight: bold; color: #9fd3f4; }
+.cline { margin-bottom: 6dp; }
+#clogo { width: 261dp; height: 55dp; }
+
+/* ==== footer ================================================================================== */
+#panel.console #pfoot { height: 44dp; padding: 0; border-top: 0; }
+#panel.console #phints { font-size: 13dp; color: #5c6068; }
+#panel.console .glyph { font-size: 19dp; color: #33363b; }
+#panel.console .key { font-family: Inter; }
+#panel.console .hint-text { margin-right: 26dp; }
+#panel.console #pending { font-size: 13dp; color: #0f86c4; }
+#panel.console .pquit {
+	height: 40dp;
+	line-height: 38dp;
+	padding: 0 20dp;
+	margin-right: 10dp;
+	border: 1dp #d9a3a0;
+	border-radius: 20dp;
+	font-size: 14dp;
+	letter-spacing: 0;
+	color: #b0413a;
+	background-color: #ffffff;
+}
+#panel.console .pquit:focus, #panel.console .pquit:hover { color: #ffffff; background-color: #c0392b; border-color: #c0392b; }
+#panel.console .button {
+	min-width: 110dp;
+	height: 40dp;
+	line-height: 38dp;
+	margin-left: 10dp;
+	padding: 0 22dp;
+	border: 0;
+	border-radius: 20dp;
+	font-size: 15dp;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #33363b;
+	background-color: #ffffff;
+}
+#panel.console .button:hover { background-color: #dceffb; }
+#panel.console .button:focus { color: #ffffff; background-color: #169fe6; }
+#panel.console .button.attention { color: #ffffff; background-color: #33363b; }
+#panel.console .button.attention:focus { background-color: #169fe6; }
+
+/* ==== dialogs (Quit?) ========================================================================= */
+#mshade { background-color: rgba(51, 54, 59, 140); }
+#modal { background-color: #ffffff; border-radius: 22dp; }
+.mtitle, #modal.confirm .mtitle { color: #33363b; font-weight: 800; }
+.mtext { color: #5c6068; }
+.hashes { color: #5c6068; }
+#modal .button { border: 0; border-radius: 20dp; color: #33363b; background-color: #f0f0f0; }
+#modal .button:focus { color: #ffffff; background-color: #169fe6; }
+#modal .button.danger { color: #b0413a; }
+#modal .button.danger:focus { color: #ffffff; background-color: #c0392b; }
+
+scrollbarvertical sliderbar { background-color: #c9ccd1; }
+
+/* ==== Controls tab: four player cards across the white card =================================== */
+#panel.console #ccards { padding-top: 4dp; justify-content: space-between; }
+#panel.console .ccard-wrap { width: 23.5%; margin: 0; }
+#panel.console .ccard-label { font-size: 15dp; font-weight: 600; text-align: center; }
+#panel.console .ccard { height: 150dp; border: 0; border-radius: 16dp; }
+#panel.console .cicon { font-size: 62dp; line-height: 92dp; padding-top: 4dp; color: #33363b; }
+#panel.console .ccard.empty .cicon { color: #c9ccd1; }
+#panel.console .cdev { font-size: 13dp; padding: 0 8dp; }
+#panel.console .cdev2 { font-size: 11dp; padding: 0 8dp; }
+#panel.console .ccard-wrap .button { min-width: 0; margin: 12dp 0 0 0; padding: 0; font-size: 13dp; background-color: #f0f0f0; }
+#panel.console .ccard-wrap .button:focus { background-color: #169fe6; }
+
+/* ==== full-width rows (Mods, Controls mappings): dark text on the white card ================== */
+#panel.console #prows .plabel { font-size: 16dp; letter-spacing: 0; }
+#panel.console #prows .pvalue { color: #33363b; }
+#panel.console #prows .chev { color: #5c6068; }
+#panel.console #prows .prow.focusable:focus .pvalue, #panel.console #prows .prow.focusable:focus .chev { color: #0f86c4; }
+#panel.console .inline-button { font-size: 14dp; color: #33363b; background-color: #f0f0f0; }
+#panel.console .prow:focus .inline-button { color: #ffffff; background-color: #169fe6; }
+#panel.console .prow.pending .pend { background-color: #169fe6; }
+#panel.console #prows .section, #panel.console #prows .muted { color: #5c6068; }
+
+/* ==== narrow pages: the in-game panel is laid out in the game's 4:3 picture (about 960 x 720 dp)
+   instead of the launcher's 16:9 (1280 x 720 dp), so the side columns and spacing shrink. ======= */
+@media (max-aspect-ratio: 3/2) {
+	#panel.console, body.ingame #panel.console { padding: 22dp 26dp; }
+	#chead { height: 54dp; }
+	#ctitle { font-size: 26dp; }
+	#cbody { margin: 14dp 0; }
+	#panel.console #ptabs { width: 168dp; margin-right: 16dp; }
+	#panel.console .ptab { height: 50dp; line-height: 50dp; padding: 0 18dp; margin-bottom: 8dp; font-size: 15dp; }
+	.tdot { margin-right: 10dp; }
+	#pmain { margin-right: 16dp; padding: 20dp 20dp; }
+	#pmain-title { font-size: 22dp; }
+	#pmain-sub { display: block; margin-left: 0; margin-top: 2dp; font-size: 12dp; }
+	#panel.console #prows.tiles .prow { padding: 12dp 14dp; }
+	#panel.console #prows.tiles .pvalue { font-size: 16dp; }
+	#panel.console #prows.tiles .badge { margin-left: 6dp; padding: 0 5dp; font-size: 10dp; }
+	#paside { width: 196dp; }
+	.acard, .acard.dark { padding: 16dp 16dp; margin-bottom: 12dp; }
+	.cbig { font-size: 22dp; }
+	.cbtn { height: 38dp; line-height: 38dp; }
+	.cbtn.primary { font-size: 13dp; }
+	.cbtn.ghost { height: 34dp; line-height: 34dp; font-size: 12dp; }
+	.cbtn.small { height: 30dp; line-height: 30dp; font-size: 11dp; }
+	.cline { font-size: 11dp; }
+	#clogo { width: 196dp; height: 41dp; }
+	#panel.console #phints { font-size: 12dp; }
+	#panel.console .hint-text { margin-right: 14dp; }
+	#panel.console #pending { margin-right: 10dp; font-size: 12dp; }
+	#panel.console .pquit { padding: 0 14dp; font-size: 13dp; }
+	#panel.console .button { min-width: 76dp; padding: 0 16dp; margin-left: 8dp; font-size: 14dp; }
+	#panel.console .ccard-label { font-size: 13dp; }
+	#panel.console .cicon { font-size: 50dp; line-height: 76dp; }
+	#panel.console .ccard { height: 128dp; }
+}
+
+/* ==== left column: section pills, then the game logo at the foot ============================== */
+#cleft { flex: 0 0 auto; width: 250dp; display: flex; flex-direction: column; margin-right: 24dp; }
+#panel.console #cleft #ptabs { flex: 0 0 auto; width: 100%; margin-right: 0; }
+#cspacer { flex: 1 1 auto; }
+#cgamelogo { text-align: center; padding-bottom: 6dp; }
+#cgamelogo-img { width: 230dp; height: auto; }
+#cgamelogo-text { font-size: 30dp; font-weight: 800; letter-spacing: 2dp; color: #c0392b; }
+
+/* About page: the credits as text, then the read-me button */
+.about-text { margin: 4dp 4dp 18dp 4dp; font-size: 14dp; line-height: 1.55; color: #5c6068; }
+
+/* more room between the BUILD card and the 8BITPLUS logo */
+#clogo { margin-top: 18dp; }
+
+@media (max-aspect-ratio: 3/2) {
+	#cleft { width: 168dp; margin-right: 16dp; }
+	#cgamelogo-img { width: 160dp; }
+	#cgamelogo-text { font-size: 20dp; letter-spacing: 1dp; }
+	.about-text { font-size: 12dp; }
+	#clogo { margin-top: 14dp; }
+}
+
+/* ==== compact option rows (owner, 2026-12-13): one slim line per option, label left and
+   "< value >" right, in a single column; smaller help text underneath. Overrides the tiles above. */
+#panel.console #prows.tiles { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
+#panel.console #prows.tiles .prow {
+	width: 100%;
+	height: 42dp;
+	flex-direction: row;
+	align-items: center;
+	padding: 0 16dp;
+	margin-bottom: 6dp;
+	border-radius: 12dp;
+}
+#panel.console #prows.tiles .plabel { flex: 1 1 auto; font-size: 14dp; color: #33363b; }
+#panel.console #prows.tiles .pvalue { flex: 0 0 auto; width: 220dp; margin-top: 0; font-size: 15dp; }
+#panel.console #prows.tiles .chev { width: 20dp; height: 20dp; line-height: 18dp; font-size: 18dp; }
+#panel.console #prows.tiles .pend { top: 17dp; right: auto; left: 6dp; }
+#panel.console #prows.tiles .prow.focusable:focus .plabel { color: #ffffff; }
+#pmain-head { margin-bottom: 12dp; }
+#panel.console #pdesc { padding-top: 10dp; }
+#panel.console #pdesc-title { font-size: 13dp; margin-bottom: 2dp; }
+#panel.console #pdesc-text { font-size: 12dp; line-height: 1.4; }
+#panel.console #pdesc-note { margin-top: 4dp; font-size: 11dp; }
+
+@media (max-aspect-ratio: 3/2) {
+	#panel.console #prows.tiles .prow { height: 38dp; padding: 0 12dp; margin-bottom: 5dp; }
+	#panel.console #prows.tiles .plabel { font-size: 13dp; }
+	#panel.console #prows.tiles .pvalue { width: 170dp; font-size: 14dp; }
+	#panel.console #prows.tiles .pend { top: 15dp; left: 4dp; }
+	#panel.console #pdesc-text { font-size: 11dp; }
+}
+
+/* Fixed-size help box (owner, 2026-12-13): its height followed the focused option's text, so
+   moving the cursor resized the option list above it and shifted the rows. */
+#panel.console #pdesc { flex: 0 0 auto; height: 104dp; overflow: hidden; box-sizing: border-box; }
+@media (max-aspect-ratio: 3/2) {
+	#panel.console #pdesc { height: 100dp; }
+}
+/* The longest help texts (Latency, Frame timing) need more room: use the space under the rows,
+   and scroll inside the box rather than grow it. */
+#panel.console #pdesc { height: 150dp; overflow-y: auto; }
+#panel.console #prows.tiles .prow { height: 38dp; margin-bottom: 5dp; }
+@media (max-aspect-ratio: 3/2) {
+	#panel.console #pdesc { height: 196dp; }
+}
+
+/* ==== start-up hint over the game ("Press F1 to open the menu"), dreamcomp PortInfo::menu_hint_seconds */
+#mhint { font-family: Poppins; font-size: 18dp; background-color: rgba(22, 28, 36, 175); }
+#mhint .mkey { font-family: Inter; border-color: #169fe6; background-color: #169fe6; color: #ffffff; }
+
+/* ==== bars beside the 4:3 attract movie on a wider picture (PortInfo::pillarbox_decor):
+   soft blue with scanlines; the art is the port's own (generated), not from the disc. */
+#pbox-l { decorator: image(pbox-left.png); }
+#pbox-r { decorator: image(pbox-right.png); }

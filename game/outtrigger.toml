@@ -1,0 +1,88 @@
+# Outtrigger (USA), MK-51102 V1.003 -- dreamcomp game config.
+# Format: dreamcomp/engine/docs/game-config.md. Measured on the owner's disc; never commit disc data.
+
+[game]
+id = "outtrigger"
+title = "Outtrigger"
+region = "USA"
+product = "MK-51102"
+
+[disc]
+sha1_1st_read = "6971dca7017bb35427f92bb937cd2d00f224f87a"   # the boot file this config was measured against
+
+[binary]
+path = "extracted/fs/1ST_READ.BIN"   # written by tools/dc.py setup, git-ignored
+load_address = 0x8C010000
+link_address = 0x0C010000
+entry = 0x8C010000
+
+# [[relocations]] and [functions] extra: paste from --suggest-config, with a comment saying how
+# each was found. [hooks]: see dreamcomp docs/HOOKS.md.
+
+# Boot iteration 1 (2026-12-09): `dc.py report --suggest-config` stopped at frame 0 with an
+# untranslated call to 0x8c004452 from 0x0c0100ce. The Katana startup copies these regions of the
+# image into low RAM and runs them there; the run matched each copy byte for byte against the image.
+[[relocations]]  # RAM 0x8c000078 reproduces image 0x0c19a760 for 56 bytes
+source = 0x0C19A760
+size = 0x38
+dest = 0x8C000078
+
+[[relocations]]  # RAM 0x8c004000 reproduces image 0x0c010118 for 9536 bytes
+source = 0x0C010118
+size = 0x2540
+dest = 0x8C004000
+entries = [0x8C004452]  # the call that faulted in iteration 1
+
+[[relocations]]  # RAM 0x8c007bfc reproduces image 0x0c012014 for 772 bytes
+source = 0x0C012014
+size = 0x304
+dest = 0x8C007BFC
+
+# Boot iteration 4 (2026-12-09): 1800 frames ran after the engine's RTE-unwind fix; these are the
+# call targets that run reached but discovery had not found (--suggest-config, call counts).
+[functions]
+extra = [0x0C160D20,  # called 125 times
+         0x0C160D40,  # called 40 times
+         0x0C17E2DA,  # called 1 time
+         0x0C17E300,  # called 3 times
+         0x0C17E320,  # called 61 times
+         0x0C187300,  # called 1 time
+         # iteration 5: reached after Start presses on the memory-card screen (dc.py shots)
+         0x0C144BA6,  # called 2088 times
+         0x0C145CBC,  # called 16704 times
+         # iteration 6: memory-card save + logo sequence to the title screen
+         0x0C09A600,  # called 4 times
+         0x0C14555A,  # called 4595 times
+         # iteration 8: owner's 175 s windowed play session (dc.ps1 run --window)
+         0x0C07F28A,  # called 2552 times
+         0x0C09C638,  # called 879 times
+         0x0C09C6C0,  # called 177 times
+         0x0C09C700,  # called 363 times
+         0x0C0AA720,  # called 2640 times
+         0x0C152F40,  # called 16107 times
+         # iteration 9: owner's 341 s --kbm session
+         0x0C0BD23A,  # called 2 times
+         # iteration 10: owner's 2026-12-11 session (163 s, menu + gameplay)
+         0x0C070DEC,  # called 541799 times
+         0x0C070E36,  # called 38 times
+         0x0C070EC8,  # called 16 times
+         0x0C070ED2,  # called 62 times
+         0x0C070F0E,  # called 59 times
+         0x0C070F86,  # called 22 times
+         0x0C07101A,  # called 34 times
+         0x0C07102A,  # called 258 times
+         0x0C09D480,  # called 122 times
+         0x0C09D4C0,  # called 622 times
+         0x0C0D66A2,  # called 373 times
+         0x0C1466BC,  # called 231 times
+         0x0C17E340,  # called 4 times
+         # iteration 11: owner's 2026-12-13 session (894 s at 60 Hz, 175 Hz display)
+         0x0C098BC8,  # called 8 times
+         0x0C0D5148,  # called 21 times
+         0x0C0D5180,  # called 5 times
+         0x0C0D51C0,  # called 5 times
+         0x0C0D5220,  # called 61 times
+         0x0C0DC322,  # called 101 times
+         0x0C0DC380,  # called 40 times
+         # iteration 12: scripted attract run to frame 10800 (dc.ps1 shots), --suggest-config
+         0x0C0D6F66]  # called 6445 times
