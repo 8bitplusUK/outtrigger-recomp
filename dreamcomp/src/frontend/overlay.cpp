@@ -380,9 +380,12 @@ struct Overlay::Impl {
                 rml += "<link type=\"text/rcss\" href=\"port.rcss\"/><style>body#mhint-body {"
                        " background-color: rgba(0, 0, 0, 0); }</style>";
             rml += "</head><body id=\"mhint-body\"><div id=\"pbox-l\" class=\"pbox\"></div>"
-                   "<div id=\"pbox-r\" class=\"pbox\"></div><div id=\"mhint\">Press "
-                   "<span class=\"mkey\">" +
-                   menu_key_name + "</span> to open the menu<span id=\"mupd\"></span></div></body></rml>";
+                   "<div id=\"pbox-r\" class=\"pbox\"></div><div id=\"mhint\">" +
+                   (ctx.online ? std::string("Online play: the menu is off until you quit "
+                                             "(close the window or press Alt+F4)")
+                               : "Press <span class=\"mkey\">" + menu_key_name +
+                                     "</span> to open the menu") +
+                   "<span id=\"mupd\"></span></div></body></rml>";
             const auto g = (fe / "hint.rml").generic_u8string();
             std::string source(reinterpret_cast<const char*>(g.data()), g.size());
             std::replace(source.begin(), source.end(), ':', '|');
@@ -820,6 +823,8 @@ struct Overlay::Impl {
                 icon_set = true;
             }
         }
+        if (ctx.online && !open.load())
+            return false;  // online play: no menu, no HUD editor (PortInfo::online)
         if (int h = open.load() ? 0 : hud_key(ev)) {
             hud_list = h == 2;
             // F1: the HUD editor (it used to be the engine's binding screen; the Controls tab

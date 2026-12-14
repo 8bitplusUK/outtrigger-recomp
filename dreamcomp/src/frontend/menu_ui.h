@@ -116,6 +116,8 @@ private:
     std::string tab_graphics();
     std::string tab_sound();
     std::string tab_mods();
+    std::string tab_online();
+    bool tab_shown(int tab) const;
     std::string row_cycle(const std::string& key, const std::string& name, const std::string& value,
                           const std::string& help, bool live);
     // RecompFrontend's option row: the name, then every choice in a row; the selected one white

@@ -81,6 +81,9 @@ struct OverlayContext {
     // the picture's shape (the window letterboxes it).
     std::function<bool()> pillarbox;
     std::function<float()> picture_aspect;
+    // This session plays online (PortInfo::online): the menu key, a pad's Select/Back and the HUD
+    // editor's keys are ignored, and the start-up hint says so.
+    bool online = false;
 };
 
 class Overlay {

@@ -25,17 +25,19 @@ constexpr const char* kTabs[][2] = {{"general", "General"},
                                     {"controls", "Controls"},
                                     {"graphics", "Graphics"},
                                     {"sound", "Sound"},
-                                    {"mods", "Mods"}};
-constexpr int kTabCount = 5;
+                                    {"mods", "Mods"},
+                                    {"online", "Online"}};  // PortInfo::online only
+constexpr int kTabCount = 6;
+constexpr int kOnlineTab = 5;
 // Console layout (PortInfo::menu_layout): the same five tabs, shown in this order under these
 // names, each with a heading over its tiles. Indexed by tab, like kTabs.
 // There is no General tab: its options live in Display (frame rate, frame timing) and Controls
 // (rumble), and tab 0 becomes About, shown last.
-constexpr int kConsoleOrder[kTabCount] = {2, 3, 1, 4, 0};
+constexpr int kConsoleOrder[kTabCount] = {2, 3, 1, 4, 5, 0};
 constexpr const char* kConsoleLabels[kTabCount] = {"About", "Controls", "Display", "Audio",
-                                                   "Mods"};
+                                                   "Mods", "Online"};
 constexpr const char* kConsoleHeads[kTabCount] = {"About", "Controls", "Display &amp; Graphics",
-                                                  "Audio", "Mods"};
+                                                  "Audio", "Mods", "Online play"};
 
 // PromptFont code points, the same table RecompFrontend uses (recompinput/src/input_types.cpp):
 // Xbox-style face buttons, whatever the pad.
@@ -655,6 +657,10 @@ float MenuUi::draft_aspect() const {
 
 bool MenuUi::tab_has_settings(int tab) const { return console_ ? tab != 0 : tab != 1; }
 
+bool MenuUi::tab_shown(int tab) const {
+    return tab != kOnlineTab || (cfg_.port && cfg_.port->online);
+}
+
 // ---- pages ------------------------------------------------------------------------------------------
 
 std::string MenuUi::page_launcher() const {
@@ -1057,6 +1063,30 @@ std::string MenuUi::tab_sound() {
     return s;
 }
 
+// Online play (PortInfo::online): the Broadband Adapter switch and the DNS server it hands the
+// game. Both take effect when the game next starts.
+std::string MenuUi::tab_online() {
+    std::string s = row_radio(
+        "online", "Online play", {{"false", "Off"}, {"true", "On"}},
+        draft_.get_bool("online", false) ? "true" : "false",
+        "Connects the game's Broadband Adapter to the internet, for Network Battle on the "
+        "Dreamcast Live servers.<br/><br/>While it is on, the in-game menu stays closed for the "
+        "whole session (pausing would stop the match for everyone): quit by closing the window or "
+        "with Alt+F4.<br/><br/>Takes effect when the game next starts.",
+        false);
+    const std::string dns = draft_.get("online_dns", "dns.flyca.st");
+    std::vector<Choice> servers = {{"dns.flyca.st", "Dreamcast Live"}};
+    if (dns != "dns.flyca.st")
+        servers.push_back({dns, dns});
+    s += row_radio("online_dns", "Server (DNS)", servers, dns,
+                   "The DNS server the game is given. It decides which game servers the game "
+                   "finds.<br/><br/><b>Dreamcast Live</b> (dns.flyca.st), the same as Flycast, is "
+                   "where other players are. Another server can be set with online_dns = NAME in "
+                   "settings.ini; it must not be 127.0.0.1 (the Dreamcast sends nothing there).",
+                   false);
+    return s;
+}
+
 std::string MenuUi::tab_mods() {
     std::string s;
     const std::string pack = draft_.get("texture_pack");
@@ -1112,6 +1142,7 @@ std::string MenuUi::page_panel() {
     descs_.clear();
     std::string s = "<div id=\"shade\"></div><div id=\"panel\"><div id=\"ptabs\">";
     for (int i = 0; i < kTabCount; ++i)
+        if (tab_shown(i))
         s += std::string("<div id=\"tab-") + kTabs[i][0] + "\" class=\"ptab focusable" +
              (i == tab_ ? " active" : "") + "\" act=\"tab:" + std::to_string(i) + "\">" +
              kTabs[i][1] + "</div>";
@@ -1125,6 +1156,7 @@ std::string MenuUi::page_panel() {
     case 1: s += tab_controls(); break;
     case 2: s += tab_graphics(); break;
     case 3: s += tab_sound(); break;
+    case kOnlineTab: s += tab_online(); break;
     default: s += tab_mods(); break;
     }
     s += "</div><div id=\"pdesc\"><div id=\"pdesc-title\"></div><div id=\"pdesc-text\"></div><div "
@@ -1170,6 +1202,7 @@ std::string MenuUi::page_panel_console() {
 
     s += "<div id=\"cbody\"><div id=\"cleft\"><div id=\"ptabs\">";
     for (int t : kConsoleOrder)
+        if (tab_shown(t))
         s += std::string("<div id=\"tab-") + kTabs[t][0] + "\" class=\"ptab focusable" +
              (t == tab_ ? " active" : "") + "\" act=\"tab:" + std::to_string(t) +
              "\"><span class=\"tdot\"></span>" + kConsoleLabels[t] + "</div>";
@@ -1191,6 +1224,7 @@ std::string MenuUi::page_panel_console() {
     case 1: s += tab_controls(); break;
     case 2: s += tab_graphics(); break;
     case 3: s += tab_sound(); break;
+    case kOnlineTab: s += tab_online(); break;
     default: s += tab_mods(); break;
     }
     s += "</div><div id=\"pdesc\"><div id=\"pdesc-title\"></div><div id=\"pdesc-text\"></div>"
@@ -1404,10 +1438,17 @@ void MenuUi::set_tab(int t) {
         for (int i = 0; i < kTabCount; ++i)
             if (kConsoleOrder[i] == tab_)
                 pos = i;
-        pos = ((pos + (t < tab_ ? -1 : 1)) % kTabCount + kTabCount) % kTabCount;
+        const int dir = t < tab_ ? -1 : 1;
+        do
+            pos = ((pos + dir) % kTabCount + kTabCount) % kTabCount;
+        while (!tab_shown(kConsoleOrder[pos]));
         tab_ = kConsoleOrder[pos];
     } else {
-        tab_ = (t % kTabCount + kTabCount) % kTabCount;
+        const int dir = t < tab_ ? -1 : 1;
+        int n = (t % kTabCount + kTabCount) % kTabCount;
+        while (!tab_shown(n))
+            n = ((n + dir) % kTabCount + kTabCount) % kTabCount;
+        tab_ = n;
     }
     Rml::Element* f = focused();
     if (f && f->GetId().rfind("tab-", 0) == 0)
@@ -1616,6 +1657,8 @@ void MenuUi::run_act(const std::string& act, Rml::Event* ev) {
         dirty_ = true;
     } else if (kind == "tab") {
         tab_ = std::clamp(std::atoi(arg.c_str()), 0, kTabCount - 1);
+        if (!tab_shown(tab_))
+            tab_ = console_ ? kConsoleOrder[0] : 0;
         want_focus_ = std::string("tab-") + kTabs[tab_][0];
         dirty_ = true;
     } else if (kind == "set") {

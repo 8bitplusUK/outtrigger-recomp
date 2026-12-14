@@ -57,6 +57,12 @@ struct PortInfo {
     // (dreamcomp/update.h): one request at start unless the setting check_updates is false.
     // nullptr: no update service (the card says so).
     const char* update_repo = nullptr;
+    // Online play through the emulated Broadband Adapter (engine --bba, Flycast's gateway): the
+    // menu gets an Online tab with the settings `online` (default off) and `online_dns` (default
+    // dns.flyca.st, Dreamcast Live). With `online` on, a game played in a window starts with
+    // --bba --bba-dns <online_dns>, and the in-game menu (and HUD editor) stays closed for the
+    // whole session: pausing would stall the match for the other players.
+    bool online = false;
 
     // Widescreen. Called every vblank on the guest thread with the target aspect ratio (4/3 means
     // off: restore the original), so it can re-assert values the game recomputes. `anamorphic`

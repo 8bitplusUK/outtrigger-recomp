@@ -85,4 +85,22 @@ extra = [0x0C160D20,  # called 125 times
          0x0C0DC322,  # called 101 times
          0x0C0DC380,  # called 40 times
          # iteration 12: scripted attract run to frame 10800 (dc.ps1 shots), --suggest-config
-         0x0C0D6F66]  # called 6445 times
+         0x0C0D6F66,  # called 6445 times
+         # iteration 13 (online-1.1, 2026-12-14): Network Battle path with --bba (DHCP attempts),
+         # dc.ps1 shots to frame 13000; counts from that run
+         0x0C10DA00,  # called 2 times
+         0x0C10DA20,  # called 2 times
+         0x0C10DAA6,  # called 1 time (frame-9000 run)
+         0x0C10DAAE,  # called 132 times
+         0x0C10DABC,  # called 45 times
+         0x0C10DAC4,  # called 250 times
+         0x0C10DB4E,  # called 6213 times
+         0x0C10DB70,  # called 405 times
+         0x0C10DB78,  # called 6663 times
+         0x0C190440,  # called 152 times
+         # iteration 14 (online-1.1, 2026-12-14): --bba with the picoTCP gateway: DHCP lease, then
+         # the LOGIN (logon game server) screen; dc.ps1 shots to frame 9000 (net6)
+         0x0C10A560,  # called 16 times
+         # iteration 15 (online-1.1, 2026-12-14): owner's match against Flycast on Dreamcast Live
+         # (match1, dc.ps1 play --bba)
+         0x0C09C680]  # called 62 times

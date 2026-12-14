@@ -22,6 +22,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -38,6 +39,10 @@
 #include "dream/runtime/holly/sysblock.h"
 #include "dream/runtime/maple/maple.h"
 #include "dream/runtime/mem/dc_memory.h"
+#include "dream/runtime/net/bba.h"
+#include "dream/runtime/net/frame_log.h"
+#include "dream/runtime/net/gateway.h"
+#include "dream/runtime/net/isp_flash.h"
 #include "dream/runtime/pvr/core.h"
 #include "dream/runtime/sh4/abi.h"
 #include "dream/runtime/sh4/dmac.h"
@@ -1215,6 +1220,9 @@ struct SerialCapture final : dream::mem::MmioHandler {
     }
 };
 
+// --bba (dream-recomp, online play): the attached Broadband Adapter, for the report.
+static dream::net::Bba* g_report_bba = nullptr;
+
 std::string report_text(dream::System& sys, dream::hle::Bios& bios, const dream::pvr::Core& pvr,
                         const char* stop, double host_seconds, const std::vector<char>& image,
                         std::uint32_t image_base, const dream::maple::Bus& maple,
@@ -1362,6 +1370,25 @@ std::string report_text(dream::System& sys, dream::hle::Bios& bios, const dream:
         static_cast<unsigned long long>(g2.to_aica_ram),
         static_cast<unsigned long long>(g2.refused));
     s += buf;
+    if (g_report_bba) {
+        const dream::net::Bba& b = *g_report_bba;
+        std::snprintf(buf, sizeof buf,
+                      "BBA: %llu identity reads, %llu register reads, %llu writes, %llu resets, "
+                      "%llu irqs, packet RAM %llu bytes read / %llu written, %llu frames sent, "
+                      "%llu received (%llu dropped), %llu unknown accesses\n",
+                      static_cast<unsigned long long>(b.id_reads),
+                      static_cast<unsigned long long>(b.reg_reads),
+                      static_cast<unsigned long long>(b.reg_writes),
+                      static_cast<unsigned long long>(b.resets),
+                      static_cast<unsigned long long>(b.irqs_raised),
+                      static_cast<unsigned long long>(b.ram_bytes_read),
+                      static_cast<unsigned long long>(b.ram_bytes_written),
+                      static_cast<unsigned long long>(b.tx_frames),
+                      static_cast<unsigned long long>(b.rx_frames),
+                      static_cast<unsigned long long>(b.rx_dropped),
+                      static_cast<unsigned long long>(b.unknown_accesses));
+        s += buf;
+    }
     std::snprintf(
         buf, sizeof buf,
         "AICA: arm7 %s at pc 0x%08x, %llu samples, %llu ARM instructions, %llu FIQs, "
@@ -1620,6 +1647,11 @@ void usage(const char* argv0, std::FILE* out) {
         "                         released by Escape or losing focus, taken back by a click\n"
         "  --mouse-port P / --keyboard-port P   B, C or D: where each goes (implies --kbm)\n"
         "  --mouse-sens X         mouse speed multiplier (default 1.0)\n"
+        "  --bba                  attach a Broadband Adapter (online play, in development): DHCP,\n"
+        "                         DNS and the game's UDP/TCP through a gateway to this PC's network\n"
+        "  --bba-capture FILE     --bba, and write every frame to FILE (pcapng, for Wireshark)\n"
+        "  --bba-dns NAME         DNS server the game is given (default dns.flyca.st, Dreamcast Live)\n"
+        "  --bba-offline          --bba without the gateway: sent frames are only logged\n"
         "  --volume N             master volume, 0 to 100 percent (default 100)\n"
         "  --soft-clip            round loud peaks off instead of the console's hard clipping\n"
         "  --texture-pack DIR     replace textures with DIR/**/*_<hash>.png (with --window;\n"
@@ -1785,6 +1817,12 @@ int main(int argc, char** argv) {
     // devices on their own ports (-1 = not attached). Port A keeps the pad and its memory card.
     int mouse_port = -1, keyboard_port = -1;
     float mouse_sens = 1.0f;  // --mouse-sens X
+    // --bba (online play): attach a Broadband Adapter on the G2 bus; --bba-capture FILE also writes
+    // every frame to a pcapng file. No network backend yet: sent frames are logged, none arrive.
+    bool bba = false;
+    std::string bba_capture;
+    bool bba_offline = false;  // --bba-offline: no gateway, sent frames are only logged
+    std::string bba_dns;       // --bba-dns NAME: DNS server given to the game (default dns.flyca.st)
     int volume_percent = 100;  // --volume N (dreamcomp): master output level
     bool soft_clip = false;    // --soft-clip (dreamcomp): round loud peaks off instead of clipping
     bool fullscreen = false;              // --fullscreen (dreamcomp); Alt+Enter toggles
@@ -1915,7 +1953,18 @@ int main(int argc, char** argv) {
             mod_roots.emplace_back(argv[++i]);
         else if (!std::strcmp(argv[i], "--rumble") && i + 1 < argc)
             rumble_percent = std::clamp(std::atoi(argv[++i]), 0, 100);
-        else if (!std::strcmp(argv[i], "--kbm")) {
+        else if (!std::strcmp(argv[i], "--bba"))
+            bba = true;
+        else if (!std::strcmp(argv[i], "--bba-capture") && i + 1 < argc) {
+            bba = true;
+            bba_capture = argv[++i];
+        } else if (!std::strcmp(argv[i], "--bba-offline")) {
+            bba = true;
+            bba_offline = true;
+        } else if (!std::strcmp(argv[i], "--bba-dns") && i + 1 < argc) {
+            bba = true;
+            bba_dns = argv[++i];
+        } else if (!std::strcmp(argv[i], "--kbm")) {
             if (mouse_port < 0)
                 mouse_port = 1;
             if (keyboard_port < 0)
@@ -2131,6 +2180,13 @@ int main(int argc, char** argv) {
     bios.set_locale(dream::hle::Language::English, region, dream::hle::broadcast_for(region));
     sys.install();
     bios.setup_boot(cfg.entry);
+    // --bba: network titles look for internet settings in the flash first (Outtrigger: "no (or
+    // illegal) ISP information"); Flycast's defaults, with DHCP for the adapter. In memory only.
+    if (bba) {
+        dream::hle::Flash isp_flash(sys.memory.flash());
+        const bool ok = dream::net::add_isp_settings(isp_flash);
+        std::printf("bba: ISP and adapter settings in flash (DHCP)%s\n", ok ? "" : ": a write failed");
+    }
     const std::vector<std::uint8_t> ipbin(sys.memory.ram() + 0x8000, sys.memory.ram() + 0x10000);
     std::memcpy(sys.memory.ram() + (cfg.load_address & (dream::mem::DcMemory::kRamSize - 1)),
                 bytes.data(), bytes.size());
@@ -2238,6 +2294,60 @@ int main(int argc, char** argv) {
     if (!std::getenv("DREAM_NO_G1_STUB"))  // unset the stub to see the G1 registers a title touches
         sys.memory.map_mmio(0x005F7400u, 0x005F7500u, &g1);
     sys.memory.map_mmio(dream::holly::G2Dma::kBase, dream::holly::G2Dma::kEnd, &g2);
+    // Broadband Adapter (--bba): the G2 expansion area, which the game probes at boot.
+    std::unique_ptr<dream::net::Bba> bba_dev;
+    dream::net::PcapngWriter bba_pcap;
+    if (bba) {
+        bba_dev = std::make_unique<dream::net::Bba>(sys.sched, sys.holly);
+        sys.memory.map_mmio(dream::net::Bba::kBase, dream::net::Bba::kEnd, bba_dev.get());
+        g_report_bba = bba_dev.get();
+        if (!bba_capture.empty() && !bba_pcap.open(bba_capture))
+            std::fprintf(stderr, "bba: cannot write %s\n", bba_capture.c_str());
+        if (!bba_offline) {
+            dream::net::GatewayConfig gw;
+            if (!bba_dns.empty())
+                gw.dns = bba_dns;
+            gw.game_id = cfg.product;
+            dream::net::gateway_configure(gw);
+            bba_dev->on_reset = [] { dream::net::gateway_stop(); };
+        }
+        bba_dev->on_send = [&, bba_offline](const std::uint8_t* frame, std::uint32_t len) {
+            const std::uint64_t now_us = sys.sched.now() / (dream::sched::kSh4Clock / 1000000);
+            bba_pcap.write(frame, len, now_us, true);
+            static std::uint64_t shown = 0;
+            if (shown++ < 200)
+                std::printf("bba: tx #%llu at %.3f s (%u bytes): %s\n",
+                            static_cast<unsigned long long>(shown),
+                            static_cast<double>(now_us) / 1e6, len,
+                            dream::net::describe_frame(frame, len).c_str());
+            if (!bba_offline)
+                dream::net::gateway_frame_from_game(frame, len);
+        };
+        bba_dev->on_receive = [&](const std::uint8_t* frame, std::uint32_t len) {
+            const std::uint64_t now_us = sys.sched.now() / (dream::sched::kSh4Clock / 1000000);
+            bba_pcap.write(frame, len, now_us, false);
+            static std::uint64_t shown = 0;
+            if (shown++ < 200)
+                std::printf("bba: rx #%llu at %.3f s (%u bytes): %s\n",
+                            static_cast<unsigned long long>(shown),
+                            static_cast<double>(now_us) / 1e6, len,
+                            dream::net::describe_frame(frame, len).c_str());
+        };
+        std::printf("bba: Broadband Adapter attached (%s)%s%s\n",
+                    bba_offline ? "offline: frames are only logged"
+                                : (std::string("gateway, DNS ") +
+                                   (bba_dns.empty() ? std::string("dns.flyca.st") : bba_dns))
+                                      .c_str(),
+                    bba_capture.empty() ? "" : "; capture ", bba_capture.c_str());
+    }
+    // The gateway thread stops before the adapter goes away (declared after bba_dev).
+    struct GatewayStop {
+        bool on;
+        ~GatewayStop() {
+            if (on)
+                dream::net::gateway_stop();
+        }
+    } gateway_stop_guard{bba && !bba_offline};
     sys.memory.map_mmio(0x005F7C00u, 0x005F7D00u, &pvrdma);
     // On-chip modules the startup code programs but the runtime does not model yet: stored so the
     // writes neither fault nor abort (BSC, UBC, CPG/WDT, on-chip RTC), plus the serial port and

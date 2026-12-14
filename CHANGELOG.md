@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 (2026-12-14)
+
+Online play. Notes: [docs/releases/1.1.0.md](docs/releases/1.1.0.md).
+
+- Network Battle on the Dreamcast Live servers through an emulated Broadband Adapter (Flycast's
+  adapter model, network gateway and picoTCP), switched on in the menu's new Online tab (off by
+  default).
+- The in-game menu stays closed during online sessions.
+- The installer also downloads asio (pinned, SHA-256 checked).
+
 ## 1.0.1 (2026-12-14)
 
 Fixes only; the first update delivered through the game's update check. Notes:

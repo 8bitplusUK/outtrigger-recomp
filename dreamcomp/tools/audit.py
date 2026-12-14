@@ -114,8 +114,13 @@ def audit_engine(repo: str) -> list[str]:
     changed += [p[len("engine/"):] for p in git(repo, "diff", "--name-only", "HEAD", "--", "engine").splitlines()]
     changed += [p[len("engine/"):] for p in git(repo, "diff", "--cached", "--name-only", "--", "engine").splitlines()]
     ledger = open(os.path.join(repo, "docs", "engine-changes.md"), encoding="utf-8").read()
+    # A backticked directory ending in "/" (e.g. a vendored library) covers every file under it.
+    dirs = [d[len("engine/"):] if d.startswith("engine/") else d
+            for d in re.findall(r"`([^`\s]+/)`", ledger)]
     findings = []
     for f in sorted(set(changed)):
+        if f and any(f.startswith(d) for d in dirs if d.startswith("third_party/")):
+            continue
         if f and f not in ledger and f"engine/{f}" not in ledger:
             findings.append(f"engine/{f}: changed from upstream but not named in docs/engine-changes.md")
     return findings

@@ -65,6 +65,7 @@ const dreamcomp::PortInfo kInfo = [] {
     // The menu's Updates card checks this repository's releases (one request at start; the
     // setting check_updates = false switches it off). update.ps1 in the release installs one.
     p.update_repo = "8bitplusUK/outtrigger-recomp";
+    p.online = true;  // Network Battle on Dreamcast Live (Broadband Adapter, 1.1.0)
     return p;
 }();
 dreamcomp::RegisterPort g_register(kInfo);

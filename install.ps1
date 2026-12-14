@@ -56,6 +56,10 @@ $Pins = @{
                  Sha = "3F624983444F9E9149707853A792DC5A897F3AFC9F23A9B8669C03AC564779D1"; Dir = "freetype-VER-2-14-3" }
     RmlUi   = @{ Url = "https://github.com/mikke89/RmlUi/archive/refs/tags/6.3.zip"
                  Sha = "BFB340660E4BCE38D4211CFFC836CFBE1BE676AA36EF9CC48E7DF3855EE74FE3"; Dir = "RmlUi-6.3" }
+    # Online play (1.1.0): header-only networking for the Broadband Adapter gateway, the commit
+    # Flycast uses (dreamcomp engine/runtime/CMakeLists.txt pins the same archive and hash).
+    Asio    = @{ Url = "https://github.com/chriskohlhoff/asio/archive/d3402006e84efb6114ff93e4f2b8508412ed80d5.zip"
+                 Sha = "333E5EB6B568C27F2C1A0BEB5D0147DCD1DF62D4C03F28A56C30FF005506D953"; Dir = "asio-d3402006e84efb6114ff93e4f2b8508412ed80d5" }
 }
 
 function Write-Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
@@ -280,13 +284,14 @@ Write-Note "CMake: $CMake"
 Write-Note "Ninja: $((Get-Command ninja.exe).Source)"
 
 # ---------------------------------------------------------------------------------------------
-Write-Step "2/7  Helper downloads (Python, SDL3, Vulkan headers, FreeType, RmlUi)"
+Write-Step "2/7  Helper downloads (Python, SDL3, Vulkan headers, FreeType, RmlUi, asio)"
 $PyDir = Expand-Pinned "Python" (Join-Path $Tools "python")
 $Python = Join-Path $PyDir "python.exe"
 $Sdl3 = Expand-Pinned "SDL3" $Tools
 $VkHeaders = Expand-Pinned "Vulkan" $Tools
 $FreeType = Expand-Pinned "FreeType" $Tools
 $RmlUi = Expand-Pinned "RmlUi" $Tools
+$Asio = Expand-Pinned "Asio" $Tools
 # The Vulkan loader's import library, made from its export list (the loader itself, vulkan-1.dll,
 # comes with every GPU driver). The Vulkan SDK is not needed.
 $VkLib = Join-Path $Tools "vulkan-lib\vulkan-1.lib"
@@ -365,6 +370,7 @@ $cfgArgs = @("-S", $Root, "-B", $Build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Relea
     "-DDREAM_SPIRV_DIR=$(& $fwd (Join-Path $Installer 'spirv'))",
     "-DFETCHCONTENT_SOURCE_DIR_DREAMCOMP_FREETYPE=$(& $fwd $FreeType)",
     "-DFETCHCONTENT_SOURCE_DIR_DREAMCOMP_RMLUI=$(& $fwd $RmlUi)",
+    "-DFETCHCONTENT_SOURCE_DIR_DREAM_ASIO=$(& $fwd $Asio)",
     "-DFETCHCONTENT_FULLY_DISCONNECTED=ON")
 $rc = Invoke-LongStep -Activity "Preparing the build" -File $CMake -Arguments $cfgArgs -Log (Join-Path $Logs "configure.log")
 if ($rc -ne 0) { Stop-Install "CMake could not configure the build. The full log is in $Logs\configure.log." }

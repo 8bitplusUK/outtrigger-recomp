@@ -435,6 +435,16 @@ public:
             if (g_port && g_port->kbm && !has_flag(args, "--kbm") &&
                 !has_flag(args, "--mouse-port") && !has_flag(args, "--keyboard-port"))
                 args.push_back("--kbm");
+            // Online play (PortInfo::online): the Broadband Adapter and its gateway.
+            if (g_port && g_port->online && g_settings.get_bool("online", false) &&
+                !has_flag(args, "--bba") && !has_flag(args, "--bba-offline")) {
+                args.push_back("--bba");
+                const std::string dns = g_settings.get("online_dns", "dns.flyca.st");
+                if (!has_flag(args, "--bba-dns") && !dns.empty()) {
+                    args.push_back("--bba-dns");
+                    args.push_back(dns);
+                }
+            }
             if (!has_flag(args, "--vmu")) {
                 const std::string vmu = g_settings.get(
                     "vmu", (default_config_dir(id) / "vmu_a1.bin").string());
@@ -446,6 +456,10 @@ public:
                 args.push_back(vmu);
             }
         }
+        // Online (the setting above, or --bba on the command line): the in-game menu stays closed.
+        online_ = has_flag(args, "--bba") && !has_flag(args, "--bba-offline");
+        if (online_)
+            std::printf("dreamcomp: online play: the in-game menu is off for this session\n");
     }
 
     int parse_arg(int i, int argc, char** argv) override {
@@ -788,6 +802,7 @@ public:
             oc.exe_dir = exe_dir_;
             oc.version = version_line();
             oc.applied = [this] { apply_live(); };
+            oc.online = online_;
             // The F1 HUD editor (src/frontend/hud_editor.cpp). hud_edit and hud_save are run on
             // the game thread by the overlay (posted), the snapshot is handed over under a mutex.
             oc.hud_watch = [this](bool on) { hud_watch_ = on; };
@@ -916,6 +931,7 @@ private:
     }
 
     bool save_on_exit_ = false;
+    bool online_ = false;  // this session plays online (--bba): no in-game menu
     std::filesystem::path config_path_, exe_dir_;
     std::uint64_t vblanks_ = 0;
 #ifdef DREAMCOMP_WITH_FRONTEND
