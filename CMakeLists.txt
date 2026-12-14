@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(outtrigger_recomp VERSION 1.1.0 LANGUAGES C CXX)
+project(outtrigger_recomp VERSION 1.1.1 LANGUAGES C CXX)
 
 # Outtrigger (Dreamcast) as a native PC port, built with dreamcomp.
 # dreamcomp is the `dreamcomp/` submodule; a local checkout elsewhere can be used instead with

@@ -34,7 +34,7 @@ One section per port: paths, commands, keys, status. Skills read this instead of
 | | |
 |---|---|
 | Local repo | `C:\Outtrigger-Project\outtrigger-recomp` (dreamcomp beside it at `tools\dreamcomp`, branch `outtrigger-1.0`) |
-| Public | https://github.com/8bitplusUK/outtrigger-recomp: first-run recompile kit (port + vendored dreamcomp + installer), assembled by `make-release.ps1` into `ReleaseBuild\V1.0`; releases v1.0.0 (2026-12-13), v1.0.1 (2026-12-14, Latest: menu logo fix, first update delivered through the in-game check) |
+| Public | https://github.com/8bitplusUK/outtrigger-recomp: first-run recompile kit (port + vendored dreamcomp + installer), assembled by `make-release.ps1` into `ReleaseBuild\V1.0`; releases v1.0.0 (2026-12-13), v1.0.1 (2026-12-14: menu logo fix, first update delivered through the in-game check), v1.1.0 (2026-12-14: online play through the emulated Broadband Adapter; kit in `ReleaseBuild\V1.1.0`), v1.1.1 (2026-12-14, Latest: updates rebuild every changed source file; 1.1.0 updates had kept the old menu) |
 | Disc | MK-51102 V1.003; boot SHA-1 `6971dca7017bb35427f92bb937cd2d00f224f87a` |
 | Build / run | `.\dc.ps1 build`, `.\dc.ps1 play` (window + Dreamcast mouse B / keyboard C); players: `install.cmd`, `update.cmd` |
 | Settings | `%APPDATA%\dreamcomp\outtrigger\settings.ini`, VMU `vmu_a1.bin`, `last-session.log` |

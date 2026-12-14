@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 (2026-12-14)
+
+Fix for updating. Notes: [docs/releases/1.1.1.md](docs/releases/1.1.1.md).
+
+- An update could leave changed files uncompiled: the release zip's file dates are older than the
+  previous build, so the build skipped them. Updating from 1.0.x to 1.1.0 kept the 1.0.x menu (no
+  Online tab). The installer now keeps a SHA-256 list of the files each build was made from and
+  rebuilds whatever changed; installs without that list rebuild everything once.
+
 ## 1.1.0 (2026-12-14)
 
 Online play. Notes: [docs/releases/1.1.0.md](docs/releases/1.1.0.md).

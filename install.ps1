@@ -360,6 +360,50 @@ if (Test-Path -LiteralPath $cache) {
     $was = if ($home_) { $home_.Matches[0].Groups[1].Value } else { "" }
     if ($was -ne ($Root -replace "\\", "/")) { Remove-Item -LiteralPath $Build -Recurse -Force }
 }
+# Updates replace the sources with files from the release zip, whose dates are the release's, not
+# today's: often older than this build's outputs, so Ninja would skip changed files (1.1.0 came
+# out with the 1.0.1 menu that way). The build therefore keeps a SHA-256 of every source file it
+# was made from (build\source-hashes.txt); a file whose content changed since -- or every file,
+# for a build made before this list existed -- is stamped with the current time, so it is rebuilt.
+# Unchanged files keep their dates and are not recompiled.
+$HashList = Join-Path $Build "source-hashes.txt"
+function Get-SourceFiles {
+    $files = @(Get-ChildItem -LiteralPath $Root -File | Where-Object { $_.Extension -in ".txt", ".cmake" -and $_.Name -ne "version.txt" })
+    foreach ($d in "src", "game", "frontend", "installer", "dreamcomp") {
+        $dir = Join-Path $Root $d
+        if (Test-Path -LiteralPath $dir) {
+            $files += @(Get-ChildItem -LiteralPath $dir -File -Recurse |
+                Where-Object { $_.FullName -notmatch '\\game\\extracted\\' })
+        }
+    }
+    return $files
+}
+function Get-SourceHashes {
+    $h = @{}
+    foreach ($f in Get-SourceFiles) {
+        $h[$f.FullName.Substring($Root.Length).TrimStart("\")] = (Get-FileHash -Algorithm SHA256 -LiteralPath $f.FullName).Hash
+    }
+    return $h
+}
+$SourceHashes = Get-SourceHashes
+if (Test-Path -LiteralPath $Build) {
+    $old = @{}
+    if (Test-Path -LiteralPath $HashList) {
+        foreach ($line in [System.IO.File]::ReadAllLines($HashList)) {
+            $i = $line.IndexOf(" ")
+            if ($i -gt 0) { $old[$line.Substring($i + 1)] = $line.Substring(0, $i) }
+        }
+    }
+    $now = Get-Date
+    $stamped = 0
+    foreach ($rel in $SourceHashes.Keys) {
+        if ($old[$rel] -ne $SourceHashes[$rel]) {
+            (Get-Item -LiteralPath (Join-Path $Root $rel)).LastWriteTime = $now
+            $stamped++
+        }
+    }
+    if ($stamped -gt 0) { Write-Note "$stamped source file(s) changed since the last build: they will be rebuilt." }
+}
 $fwd = { param($p) $p -replace "\\", "/" }
 $cfgArgs = @("-S", $Root, "-B", $Build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
     "-DCMAKE_C_COMPILER=clang-cl", "-DCMAKE_CXX_COMPILER=clang-cl",
@@ -388,6 +432,9 @@ $rc = Invoke-LongStep -Activity "Recompiling Outtrigger" -File $CMake -Ninja `
 if ($rc -ne 0) { Stop-Install "the build failed. The full log is in $Logs\build.log." }
 $Exe = Join-Path $Build "game\outtrigger-recomp.exe"
 if (-not (Test-Path -LiteralPath $Exe)) { Stop-Install "the build finished but $Exe is missing." }
+# What this build was made from (see "Preparing the build").
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllLines($HashList, [string[]]($SourceHashes.Keys | Sort-Object | ForEach-Object { "$($SourceHashes[$_]) $_" }), $utf8)
 
 # ---------------------------------------------------------------------------------------------
 Write-Step "7/7  Making Outtrigger.exe"

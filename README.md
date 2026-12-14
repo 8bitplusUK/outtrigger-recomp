@@ -2,8 +2,8 @@
 
 Brought to you by **8bitplus** ([www.8bitplus.co.uk](https://www.8bitplus.co.uk)).
 
-**Version 1.1.0**: online play is back. See [CHANGELOG.md](CHANGELOG.md) and
-[the release notes](docs/releases/1.1.0.md).
+**Version 1.1.1**: online play is back (1.1.0); 1.1.1 makes updates rebuild everything that
+changed. See [CHANGELOG.md](CHANGELOG.md) and [the release notes](docs/releases/1.1.1.md).
 
 A static recompilation of the Sega Dreamcast game *Outtrigger* (USA, MK-51102) to a native
 Windows program, built with [dreamcomp](dreamcomp/README.md) on
