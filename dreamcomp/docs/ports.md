@@ -28,3 +28,14 @@ One section per port: paths, commands, keys, status. Skills read this instead of
 | Standard script | `--press start@600,start@900` → title flyby (~frame 2100), "PRESS START BUTTON" |
 | Not translated | `2_DP.BIN` (Dream Passport 2 browser for the online features) |
 | Status | 2026-10-06: boots, `scenario.py play --port jetgrindradio` reaches Gum's tutorial and skates the first street (0 untranslated / 0 unmapped); widescreen to 21:9 with the HUD corrected (polygon rule + one override); idle skip; translated = interpreted at attract frame 10040. Not yet: compared with Flycast, listened to by Daniel, played past the tutorial. Plan: the port's docs/PLAN.md |
+
+## Outtrigger (USA) — `outtrigger-recomp`
+
+| | |
+|---|---|
+| Local repo | `C:\Outtrigger-Project\outtrigger-recomp` (dreamcomp beside it at `tools\dreamcomp`, branch `outtrigger-1.0`) |
+| Public | https://github.com/8bitplusUK/outtrigger-recomp: first-run recompile kit (port + vendored dreamcomp + installer), assembled by `make-release.ps1` into `ReleaseBuild\V1.0`; release v1.0.0 (2026-12-13, Latest) |
+| Disc | MK-51102 V1.003; boot SHA-1 `6971dca7017bb35427f92bb937cd2d00f224f87a` |
+| Build / run | `.\dc.ps1 build`, `.\dc.ps1 play` (window + Dreamcast mouse B / keyboard C); players: `install.cmd`, `update.cmd` |
+| Settings | `%APPDATA%\dreamcomp\outtrigger\settings.ini`, VMU `vmu_a1.bin`, `last-session.log` |
+| Status | 2026-12-13: 1.0.0 released. Boot to Arcade / Mission gameplay at 60 Hz with sound; widescreen 4:3-21:9; F1 menu with pause; update check + updater. Not tested: VS split screen, Character Edit, later Mission courses, loading a save, Network (modem unemulated) |

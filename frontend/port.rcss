@@ -338,15 +338,22 @@ scrollbarvertical sliderbar { background-color: #c9ccd1; }
 /* About page: the credits as text, then the read-me button */
 .about-text { margin: 4dp 4dp 18dp 4dp; font-size: 14dp; line-height: 1.55; color: #5c6068; }
 
-/* more room between the BUILD card and the 8BITPLUS logo */
-#clogo { margin-top: 18dp; }
+/* more room between the BUILD card and the 8BITPLUS logo. The logo never shrinks (flex-shrink 0):
+   the side column used to squeeze it to ~16dp tall when the two cards filled the column
+   (owner, 2026-12-14); the Updates card is a little more compact so it fits at its own shape
+   (art.png is 858x180, 4.77:1). */
+#clogo { flex-shrink: 0; width: 238dp; height: 50dp; margin-top: 10dp; }
+.acard { margin-bottom: 12dp; }
+.acard.dark { padding: 18dp 22dp; }
+.cbtn.primary { height: 40dp; line-height: 40dp; }
+.cbtn.ghost { height: 36dp; line-height: 36dp; }
 
 @media (max-aspect-ratio: 3/2) {
 	#cleft { width: 168dp; margin-right: 16dp; }
 	#cgamelogo-img { width: 160dp; }
 	#cgamelogo-text { font-size: 20dp; letter-spacing: 1dp; }
 	.about-text { font-size: 12dp; }
-	#clogo { margin-top: 14dp; }
+	#clogo { width: 190dp; height: 40dp; margin-top: 8dp; }
 }
 
 /* ==== compact option rows (owner, 2026-12-13): one slim line per option, label left and

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (2026-12-14)
+
+Fixes only; the first update delivered through the game's update check. Notes:
+[docs/releases/1.0.1.md](docs/releases/1.0.1.md).
+
+- Settings menu: the 8BITPLUS logo under the Build card is no longer squashed.
+
 ## 1.0.0 (2026-12-13)
 
 First release. Notes: [docs/releases/1.0.0.md](docs/releases/1.0.0.md).
