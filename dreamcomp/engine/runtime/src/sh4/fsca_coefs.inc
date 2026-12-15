@@ -1,3 +1,14 @@
+/*
+	Data copied from Flycast core/hw/sh4/fsca-table.h (commit 3ca60892cc2d852cec41a49f9398ec0cf22ed15b,
+	https://github.com/flyinghead/flycast). That file has no header of its own; Flycast
+	(flyinghead and contributors) is distributed under the GNU General Public License,
+	version 2 or (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+*/
 // FSCA sine coefficients for angles 0x0000..0x7FFF (half a turn), as single-precision bit patterns.
 // Taken from Flycast (core/hw/sh4/fsca-table.h, GPL-2.0), where they were captured from SH-4
 // hardware; the second half-turn is the negation and cosine is the quarter-turn shift (fsca.cpp).

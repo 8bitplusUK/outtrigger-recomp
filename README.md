@@ -184,7 +184,11 @@ start-up message says so, and the menu (**F1**) shows it on the Updates card.
 
 ## Licence
 
-GPL-2.0 (`LICENSE`), like dream-recomp.
+GPL-2.0 (`LICENSE`), like dream-recomp and dreamcomp. The files written for this port (`src/`,
+`game/`, `installer/`, `frontend/port.rcss`, the install and update scripts) are
+GPL-2.0-or-later, as their headers say; the project as a whole is distributed under GPL-2.0.
+Flycast-derived files keep their original copyright notices, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every component with its licence.
 
 *Outtrigger* is © SEGA. This project is not affiliated with or endorsed by SEGA, and it does
 not distribute any part of the game.

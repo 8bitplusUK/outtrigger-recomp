@@ -1,3 +1,33 @@
+/*
+	Derived from Flycast core/hw/aica/sgc_if.cpp (commit 3ca60892cc2d852cec41a49f9398ec0cf22ed15b,
+	https://github.com/flyinghead/flycast). Original notice:
+
+	This file is part of reicast.
+
+    reicast is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 2 of the License, or
+    (at your option) any later version.
+
+    reicast is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with reicast.  If not, see <https://www.gnu.org/licenses/>.
+
+    Some PLFO and FEG code from Highly_Theoretical lib by Neill Corlett
+    (https://gitlab.com/kode54/highly_theoretical)
+ */
+//
+// The DSP interpreter below is derived from Flycast core/hw/aica/dsp_interp.cpp. Original notice:
+//
+// Audio Overload SDK
+//
+// Copyright (c) 2007-2009 R. Belmont and Richard Bannister, and others.
+// All rights reserved.
+//
 // AICA channels, DSP and final mix; see mixer.h. Follows Flycast's sgc_if.cpp / dsp_interp.cpp
 // closely (GPL-2.0, ADR 1) so behaviour can be compared line by line; the differences are the
 // fixed tables (mixer_tables.inc), no CDDA/MIDI/VMU-beep inputs, and members instead of globals.
