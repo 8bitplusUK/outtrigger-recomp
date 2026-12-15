@@ -113,7 +113,9 @@ std::uint32_t twiddle_index(std::uint32_t x, std::uint32_t y, std::uint32_t widt
 }
 
 std::uint32_t TextureInfo::size_bytes() const noexcept {
-    u32 texels = width * height;
+    // Bounds an invalidation range: a stride texture's rows run `pitch` apart, and the last one
+    // reads `width` texels from its start.
+    u32 texels = pitch ? pitch * (height - 1u) + width : width * height;
     // A mipmapped texture is followed by its whole chain, each level a quarter of the last, which
     // converges on a third more texels. Rounded up: this bounds an invalidation range, and
     // guessing low there means a stale texture, which is the worse way to be wrong.
@@ -161,8 +163,12 @@ bool describe_texture(std::uint32_t tcw, std::uint32_t tsp, std::uint32_t stride
     // otherwise, and a stride texture is always in scan order.
     const bool can_be_linear = !out.vq && !out.indexed();
     out.twiddled = !(can_be_linear && (tcw_scan_order(tcw) != 0 || out.stride));
+    // A stride texture's rows are TEXT_CONTROL's stride apart, but its texture coordinates are
+    // still fractions of the TSP width: Outtrigger's Sofdec movie (stride 320, TSP width 512)
+    // draws u 0..0.625. Decoding it 320 wide (2026-12-13) showed only the left 62.5 % of each
+    // frame, stretched across the screen (owner, 2026-12-15).
     if (out.stride && stride_width != 0)
-        out.width = stride_width;
+        out.pitch = stride_width;
 
     if (out.format == PixelFormat::Palette4)
         out.palette_base = tcw_palette_select(tcw) << 4;
@@ -352,14 +358,15 @@ bool decode_texture(const TextureInfo& info, const std::uint8_t* vram, std::size
         case PixelFormat::Rgb565:
         case PixelFormat::Argb4444:
         case PixelFormat::BumpMap: {
-            if (!in_range(base, w * h * 2))
+            const u32 pitch = info.twiddled ? w : info.row_pitch();
+            if (!in_range(base, (pitch * (h - 1u) + w) * 2))
                 return false;
             // Every 16-bit format, YUV included, stores one word per texel at the texel's own
             // position, so the words are gathered into scan order first and converted after.
             std::vector<u16> words(static_cast<std::size_t>(w) * h);
             for (u32 y = 0; y < h; ++y)
                 for (u32 x = 0; x < w; ++x) {
-                    const u32 index = info.twiddled ? (tx[x] | ty[y]) : y * w + x;
+                    const u32 index = info.twiddled ? (tx[x] | ty[y]) : y * pitch + x;
                     words[static_cast<std::size_t>(y) * w + x] =
                         read16(vram + base + static_cast<std::size_t>(index) * 2);
                 }

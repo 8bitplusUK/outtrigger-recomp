@@ -2,8 +2,9 @@
 
 Brought to you by **8bitplus** ([www.8bitplus.co.uk](https://www.8bitplus.co.uk)).
 
-**Version 1.1.1**: online play is back (1.1.0); 1.1.1 makes updates rebuild everything that
-changed. See [CHANGELOG.md](CHANGELOG.md) and [the release notes](docs/releases/1.1.1.md).
+**Version 1.1.2**: online play is back (1.1.0); 1.1.2 fixes the Network Battle screens in
+widescreen and the attract movie, adds the new logo and a shorter start menu, and adds help
+for logging on. See [CHANGELOG.md](CHANGELOG.md) and [the release notes](docs/releases/1.1.2.md).
 
 A static recompilation of the Sega Dreamcast game *Outtrigger* (USA, MK-51102) to a native
 Windows program, built with [dreamcomp](dreamcomp/README.md) on
@@ -99,7 +100,7 @@ Double-click **`Outtrigger\Outtrigger.exe`**, or the desktop shortcut.
 *Outtrigger*'s **Network Battle** works again: the game's own online mode, through an emulated
 Dreamcast Broadband Adapter, on the [Dreamcast Live](https://dreamcast.live) servers that the
 community runs for it today. You play against people on this port, on Flycast and on real
-Dreamcasts. 
+Dreamcasts.
 
 ### Switching it on
 
@@ -120,6 +121,31 @@ Windows may ask whether `Outtrigger.exe` may use the network the first time: all
 networks. No router settings are needed: the match traffic goes through the Dreamcast Live
 server.
 
+The **game server name** on the LOGIN screen reads `kage-bootstrap.dreamcast.com`. That is right:
+it is the name on the disc, and the Dreamcast Live DNS sends it to the Dreamcast Live server.
+Leave it as it is.
+
+### Can't log on?
+
+If **Logon OK** gets no answer, or the game reports a DNS or connection error, most of the time
+Windows Firewall (or an antivirus firewall) is blocking the game. This happens mostly on a PC's
+first online session.
+
+1. Look for a **Windows Security** window asking to allow `Outtrigger.exe`. It can be hidden
+   behind the game window: press **Alt+Tab** to find it. Choose **Allow**.
+2. If there was no prompt, or you chose Cancel before: open **Windows Security** ->
+   **Firewall & network protection** -> **Allow an app through firewall**, choose
+   **Change settings**, and tick **Private** (and **Public** if your network is set to public)
+   for `Outtrigger.exe`. If it is not listed, choose **Allow another app...** and pick
+   `Outtrigger.exe` from the game's folder.
+3. If you use an antivirus with its own firewall (Norton, ESET, Kaspersky, Bitdefender and
+   others), allow `Outtrigger.exe` there in the same way.
+4. Back in the game, choose **Logon OK** again (or restart the game).
+
+Changing the server name does not help: Dreamcast Live's DNS gives the same server for every
+name. If it still does not log on, please report it with
+`%APPDATA%\dreamcomp\outtrigger\last-session.log`.
+
 ### How it works
 
 The game drives an emulated Broadband Adapter (Flycast's model of the adapter's network chip).
@@ -135,7 +161,7 @@ With online play on, the game connects to:
 
 ### What was tested
 
-Online play is new and was tested on a small scale, all on one PC on 2026-12-14:
+Online play is new and was tested on a small scale (2026-12-14 on one PC, 2026-12-15 on three):
 
 | Test | Result |
 |---|---|
@@ -143,10 +169,10 @@ Online play is new and was tested on a small scale, all on one PC on 2026-12-14:
 | This port **hosting** a room, Flycast joining: one full match to the time limit | in sync (hits and deaths matched on both screens), no lag beyond the expected, no packets lost, steady 60 Hz |
 | Flycast hosting, this port **joining**: one full match, plus room chat both ways | works, in sync |
 | Waiting 7 minutes in a lobby | stays connected |
+| Three PCs (2026-12-15), all logging on with the game's own server name and playing together | works, no packets lost, steady 60 Hz |
 
-**Not tested yet:** matches against a real Dreamcast or another PC over the internet, more than
-two players, other stages and game settings, and what happens when a player drops out in the
-middle of a match. Please report what you find (include `%APPDATA%\dreamcomp\outtrigger\last-session.log`).
+**Not tested yet:** matches against a real Dreamcast, other stages and game settings, and what
+happens when a player drops out in the middle of a match. Please report what you find (include `%APPDATA%\dreamcomp\outtrigger\last-session.log`).
 
 ## Updates
 
@@ -165,7 +191,6 @@ start-up message says so, and the menu (**F1**) shows it on the Updates card.
 
 ## Work in Progress (known issues)
 
-- Some in game menu items related to online play and server connection have misaligned text and boarders. This does not affect gameplay.
 - F1 Menu needs improvements. Working on themes.
 
 ## Credits

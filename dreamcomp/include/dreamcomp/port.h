@@ -32,6 +32,11 @@ struct PortInfo {
     // "< value >" tiles with the focused option's help under them, and a side column (an updates
     // card placeholder, build facts, the port's art.png). The port's port.rcss styles it.
     const char* menu_layout = nullptr;
+    // The launcher lists only Start Game, Settings and Quit (Controls and Mods stay tabs of
+    // Settings). A port's frontend/title-logo.png, when present, replaces the title text on the
+    // launcher and in the settings header, and the logo at the foot of the section column is left
+    // out (docs/FRONTEND.md).
+    bool launcher_minimal = false;
     // The key that opens the in-game menu, by SDL key name ("F1"). nullptr: Escape. A port whose
     // game reads the keyboard itself (Outtrigger) moves it off Escape so the game keeps Escape.
     // With F1 as the menu key the HUD editor moves to F2 (Shift+F2: its list).

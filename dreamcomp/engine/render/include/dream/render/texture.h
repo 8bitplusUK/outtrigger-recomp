@@ -46,7 +46,13 @@ struct TextureInfo {
     bool vq = false;
     bool mipmapped = false;
     bool stride = false;
+    // Texels from one row to the next in a linear texture (0: `width`). A stride texture keeps
+    // its TSP width -- the texture coordinates are fractions of it -- while its rows sit
+    // TEXT_CONTROL's stride apart (dreamcomp, 2026-12-15).
+    std::uint32_t pitch = 0;
     std::uint32_t palette_base = 0;  // first palette entry for an indexed texture
+
+    std::uint32_t row_pitch() const noexcept { return pitch ? pitch : width; }
 
     bool indexed() const noexcept {
         return format == PixelFormat::Palette4 || format == PixelFormat::Palette8;
@@ -56,8 +62,9 @@ struct TextureInfo {
     std::string describe() const;
 };
 
-// `stride_width` is the width in texels from the TEXT_CONTROL register, used only by stride
-// textures. Returns false when the words describe something the decoder cannot handle.
+// `stride_width` is the row pitch in texels from the TEXT_CONTROL register, used only by stride
+// textures (their width stays the TSP word's). Returns false when the words describe something
+// the decoder cannot handle.
 bool describe_texture(std::uint32_t tcw, std::uint32_t tsp, std::uint32_t stride_width,
                       TextureInfo& out);
 

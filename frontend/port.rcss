@@ -409,3 +409,49 @@ scrollbarvertical sliderbar { background-color: #c9ccd1; }
    soft blue with scanlines; the art is the port's own (generated), not from the disc. */
 #pbox-l { decorator: image(pbox-left.png); }
 #pbox-r { decorator: image(pbox-right.png); }
+
+/* ==== the owner's "Outtrigger: Recompiled" logo (frontend/title-logo.png, 1640x720, 2.28:1) in
+   place of the title text on the launcher and in the settings header (owner, 2026-12-15). The
+   launcher lists Start Game, Settings, Quit only (PortInfo::launcher_minimal). */
+#launcher { top: 9%; }
+#l-title.logo { height: auto; line-height: normal; }
+#l-logo { display: block; width: 460dp; height: 202dp; margin: 0 auto; }
+#l-sub { margin-top: 4dp; }
+#lmenu { margin-top: 34dp; }
+#chead { height: 84dp; }
+#ctitles { display: flex; flex-direction: row; align-items: center; }
+#ctitle.logo { flex: 0 0 auto; width: 191dp; height: 84dp; line-height: normal; }
+#ctitle-logo { display: block; width: 191dp; height: 84dp; }
+#csub { margin-left: 18dp; font-size: 13dp; }
+@media (max-aspect-ratio: 3/2) {
+	#chead { height: 66dp; }
+	#ctitle.logo, #ctitle-logo { width: 150dp; height: 66dp; }
+	#csub { margin-left: 12dp; font-size: 12dp; }
+}
+/* the disc line's tick / cross: Poppins has no U+2713 / U+2717 (it drew an empty box) */
+#l-disc { font-family: Inter; }
+
+/* 8BITPLUS logo a little smaller, more room above Back / Apply; Quit Game drawn like the other
+   footer buttons (same size, font and shape), its red text the only difference (owner, 2026-12-15) */
+#clogo { width: 200dp; height: 42dp; margin-top: 6dp; }
+#panel.console .pquit {
+	min-width: 110dp;
+	height: 40dp;
+	line-height: 38dp;
+	padding: 0 22dp;
+	margin-right: 0;
+	border: 0;
+	border-radius: 20dp;
+	font-size: 15dp;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-align: center;
+	color: #b0413a;
+	background-color: #ffffff;
+}
+#panel.console .pquit:hover { color: #b0413a; background-color: #f6dcda; }
+#panel.console .pquit:focus { color: #ffffff; background-color: #c0392b; }
+@media (max-aspect-ratio: 3/2) {
+	#clogo { width: 160dp; height: 34dp; margin-top: 6dp; }
+	#panel.console .pquit { min-width: 76dp; padding: 0 16dp; font-size: 14dp; }
+}

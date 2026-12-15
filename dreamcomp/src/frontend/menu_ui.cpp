@@ -330,6 +330,11 @@ std::string MenuUi::title() const {
     return "dreamcomp";
 }
 
+bool MenuUi::title_logo() const {
+    std::error_code ec;
+    return std::filesystem::exists(cfg_.exe_dir / "frontend" / "title-logo.png", ec);
+}
+
 bool MenuUi::load(Rml::Context* ctx, std::string* error) {
     ctx_ = ctx;
     const auto fe = cfg_.exe_dir / "frontend";
@@ -677,14 +682,20 @@ std::string MenuUi::page_launcher() const {
         if (!game_.region.empty())
             sub += (sub.empty() ? "" : kDot) + game_.region;
     }
-    s += "<div id=\"launcher\"><div id=\"l-title\">" + esc(title()) + "</div><div id=\"l-sub\">" +
-         esc(sub) + "</div><div id=\"lmenu\">";
+    s += "<div id=\"launcher\">" +
+         (title_logo()
+              ? std::string("<div id=\"l-title\" class=\"logo\"><img id=\"l-logo\" src=\"title-logo.png\"/></div>")
+              : "<div id=\"l-title\">" + esc(title()) + "</div>") +
+         "<div id=\"l-sub\">" + esc(sub) + "</div><div id=\"lmenu\">";
     const bool ready = playable();
+    const bool minimal = cfg_.port && cfg_.port->launcher_minimal;
     s += std::string("<div id=\"l-start\" class=\"litem focusable\" act=\"") +
          (ready ? "start" : "load") + "\">" + (ready ? "Start Game" : "Load Game") + "</div>";
-    s += "<div id=\"l-controls\" class=\"litem focusable\" act=\"panel:controls\">Controls</div>";
+    if (!minimal)
+        s += "<div id=\"l-controls\" class=\"litem focusable\" act=\"panel:controls\">Controls</div>";
     s += "<div id=\"l-settings\" class=\"litem focusable\" act=\"panel:general\">Settings</div>";
-    s += "<div id=\"l-mods\" class=\"litem focusable\" act=\"panel:mods\">Mods</div>";
+    if (!minimal)
+        s += "<div id=\"l-mods\" class=\"litem focusable\" act=\"panel:mods\">Mods</div>";
     s += "<div id=\"l-quit\" class=\"litem focusable\" act=\"exit\">Quit</div></div>";
 
     // The disc, discreetly, under the list.
@@ -1072,7 +1083,11 @@ std::string MenuUi::tab_online() {
         "Connects the game's Broadband Adapter to the internet, for Network Battle on the "
         "Dreamcast Live servers.<br/><br/>While it is on, the in-game menu stays closed for the "
         "whole session (pausing would stop the match for everyone): quit by closing the window or "
-        "with Alt+F4.<br/><br/>Takes effect when the game next starts.",
+        "with Alt+F4.<br/><br/>Takes effect when the game next starts.<br/><br/>Can't log on? "
+        "Windows Firewall (or an antivirus firewall) may be blocking the game, mostly on its "
+        "first online session: allow the game's .exe when Windows asks (the prompt can be "
+        "behind the game window: Alt+Tab), or under Windows Security, Firewall & network "
+        "protection, Allow an app through firewall. Then log on again.",
         false);
     const std::string dns = draft_.get("online_dns", "dns.flyca.st");
     std::vector<Choice> servers = {{"dns.flyca.st", "Dreamcast Live"}};
@@ -1196,9 +1211,10 @@ std::string MenuUi::page_panel_console() {
         fw = cfg_.version.substr(0, d);
 
     std::string s = "<div id=\"shade\"></div><div id=\"panel\" class=\"console\">";
-    s += "<div id=\"chead\"><div id=\"crule\"></div><div id=\"ctitles\"><div id=\"ctitle\">" +
-         esc(title()) + "</div><div id=\"csub\">Recompiled for Windows" + std::string(kDot) +
-         "Settings</div></div></div>";
+    s += "<div id=\"chead\"><div id=\"crule\"></div><div id=\"ctitles\">" +
+         (title_logo() ? std::string("<div id=\"ctitle\" class=\"logo\"><img id=\"ctitle-logo\" src=\"title-logo.png\"/></div>")
+                       : "<div id=\"ctitle\">" + esc(title()) + "</div>") +
+         "<div id=\"csub\">Recompiled for Windows" + std::string(kDot) + "Settings</div></div></div>";
 
     s += "<div id=\"cbody\"><div id=\"cleft\"><div id=\"ptabs\">";
     for (int t : kConsoleOrder)
@@ -1206,13 +1222,17 @@ std::string MenuUi::page_panel_console() {
         s += std::string("<div id=\"tab-") + kTabs[t][0] + "\" class=\"ptab focusable" +
              (t == tab_ ? " active" : "") + "\" act=\"tab:" + std::to_string(t) +
              "\"><span class=\"tdot\"></span>" + kConsoleLabels[t] + "</div>";
-    // Under the sections: the port's frontend/game-logo.png, else the title as a wordmark.
+    // Under the sections: the port's frontend/game-logo.png, else the title as a wordmark; nothing
+    // when the title logo already heads the page.
     std::error_code lec;
-    s += "</div><div id=\"cspacer\"></div><div id=\"cgamelogo\">" +
-         (std::filesystem::exists(cfg_.exe_dir / "frontend" / "game-logo.png", lec)
-              ? std::string("<img id=\"cgamelogo-img\" src=\"game-logo.png\"/>")
-              : "<div id=\"cgamelogo-text\">" + esc(title()) + "</div>") +
-         "</div></div>";
+    s += "</div><div id=\"cspacer\"></div>";
+    if (!title_logo())
+        s += "<div id=\"cgamelogo\">" +
+             (std::filesystem::exists(cfg_.exe_dir / "frontend" / "game-logo.png", lec)
+                  ? std::string("<img id=\"cgamelogo-img\" src=\"game-logo.png\"/>")
+                  : "<div id=\"cgamelogo-text\">" + esc(title()) + "</div>") +
+             "</div>";
+    s += "</div>";
 
     const bool tiles = tab_ == 2 || tab_ == 3;
     s += std::string("<div id=\"pmain\"><div id=\"pmain-head\"><span id=\"pmain-title\">") +
@@ -2194,7 +2214,7 @@ bool MenuUi::script_event(const std::string& k, SDL_Event& e) {
                              : k == "enter" ? SDLK_RETURN
                              : k == "esc"   ? SDLK_ESCAPE
                              : k == "f1"    ? SDLK_F1
-                             : k == "f2"    ? SDLK_F2
+                             : k == "f2" || k == "shift+f2" ? SDLK_F2
                              : k == "s"     ? SDLK_S
                              : k == "p"     ? SDLK_P
                              : k == "tab"   ? SDLK_TAB
@@ -2208,6 +2228,8 @@ bool MenuUi::script_event(const std::string& k, SDL_Event& e) {
     e.type = SDL_EVENT_KEY_DOWN;
     e.key.key = code;
     e.key.scancode = SDL_GetScancodeFromKey(code, nullptr);
+    // shift+f2: the HUD editor's list when F1 is the menu key (it logs every piece's anchor)
+    e.key.mod = k == "shift+f2" ? SDL_KMOD_LSHIFT : SDL_KMOD_NONE;
     e.key.down = true;
     return true;
 }

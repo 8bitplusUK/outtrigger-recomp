@@ -315,6 +315,35 @@ TEST_CASE("texture: a mipmapped texture's base level starts after the chain and 
     }
 }
 
+TEST_CASE("texture: a stride texture keeps its TSP width and reads rows at the stride") {
+    // Outtrigger's Sofdec movie: TSP width 512, TEXT_CONTROL stride 320, u 0..0.625. Here: TSP
+    // 16x8, stride 8 (TCW bit 25). Width must stay 16 (the coordinates are fractions of it); row
+    // y starts at y * 8 texels.
+    TextureInfo info;
+    const u32 tcw = make_tcw(0, 1, /*twiddled=*/false) | (1u << 25);
+    REQUIRE(describe_texture(tcw, make_tsp(1, 0), 8, info));
+    CHECK(info.stride);
+    CHECK_FALSE(info.twiddled);
+    CHECK(info.width == 16);
+    CHECK(info.height == 8);
+    CHECK(info.row_pitch() == 8);
+    CHECK(info.size_bytes() == (8u * 7u + 16u) * 2u);
+    // Only the texel at memory offset 8 is red: with a pitch of 8 it is (0, 1), with 16 it
+    // would be (8, 0) and (0, 1) would be black.
+    auto v = vram();
+    put16(v, 8 * 2, 0xF800u);
+    std::vector<u32> pixels;
+    std::uint32_t palette[1024] = {};
+    REQUIRE(decode_texture(info, v.data(), v.size(), palette, pixels));
+    REQUIRE(pixels.size() == 16u * 8u);
+    CHECK((pixels[1 * 16 + 0] & 0xFFu) == 0xFFu);  // (0, 1) red
+    CHECK((pixels[2 * 16 + 0] & 0xFFu) == 0u);     // (0, 2) black
+    // Without a stride the width is the TSP's and rows are that far apart.
+    TextureInfo plain;
+    REQUIRE(describe_texture(tcw, make_tsp(1, 0), 0, plain));
+    CHECK(plain.row_pitch() == 16);
+}
+
 TEST_CASE("texture: a texture that would read past video memory is refused") {
     std::vector<std::uint8_t> tiny(64, 0);
     TextureInfo info;

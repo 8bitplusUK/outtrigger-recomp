@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.2 (2026-12-15)
+
+Notes: [docs/releases/1.1.2.md](docs/releases/1.1.2.md).
+
+- Online play help: README "Can't log on?" (Windows Firewall / antivirus firewall on a PC's first
+  online session) and why the LOGIN screen's server name `kage-bootstrap.dreamcast.com` is right;
+  the menu's Online tab says the same. Three-PC test added to "What was tested".
+- Widescreen: the Network Battle screens (CONFIRM CONNECTION, LOGIN, LOBBY...) no longer slide
+  their titles off the tabs and their lines and highlight bars off the panels; at 16:10, 16:9 and
+  21:9 they keep their 4:3 layout, centred (a HUD override that applies only while those screens'
+  text is drawn; dreamcomp's new `if=` override condition). Everything else unchanged.
+- Attract movie: the whole picture shows again at every aspect ratio. Only its left 62.5 % was
+  drawn, stretched across the screen. Stride textures now keep their TSP width and use
+  TEXT_CONTROL's stride as the row pitch (dreamcomp engine fix, corrects the 1.0 change).
+- Two more game routines translated (seen in the owner's session; they ran interpreted before).
+- Start menu: only Start Game, Settings and Quit (Controls and Mods are in Settings); the new
+  "Outtrigger: Recompiled" logo replaces the title text there and in the settings header; the red
+  "Outtrigger" wordmark at the bottom left of Settings is gone.
+
 ## 1.1.1 (2026-12-14)
 
 Fix for updating. Notes: [docs/releases/1.1.1.md](docs/releases/1.1.1.md).

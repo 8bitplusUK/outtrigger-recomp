@@ -103,4 +103,8 @@ extra = [0x0C160D20,  # called 125 times
          0x0C10A560,  # called 16 times
          # iteration 15 (online-1.1, 2026-12-14): owner's match against Flycast on Dreamcast Live
          # (match1, dc.ps1 play --bba)
-         0x0C09C680]  # called 62 times
+         0x0C09C680,  # called 62 times
+         # iteration 16 (1.1.2, 2026-12-15): owner's gameplay check (dc.ps1 play, online setting
+         # on, aspect original, 142 s); "in the image ... discovery never reached it"
+         0x0C0DC3C2,  # called 334 times
+         0x0C0DC420]  # called 95 times

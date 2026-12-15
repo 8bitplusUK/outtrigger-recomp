@@ -355,7 +355,8 @@ public:
             if (eq != std::string::npos &&
                 (key == "texture_pack" || key == "dump_textures" || key == "aspect" ||
                  key == "fullscreen" || key == "scale" || key == "rumble" || key == "mods" || key == "volume" || key == "clip" ||
-                 key == "fps" || key == "frame_timing" || key == "latency"))
+                 key == "fps" || key == "frame_timing" || key == "latency" ||
+                 key == "online" || key == "online_dns"))  // online: decides --bba below
                 g_settings.set(key, kv.substr(eq + 1));
         }
         // The aspect flags decide the render target's shape, which the engine needs before it
@@ -698,6 +699,9 @@ public:
         o.x1 = std::ceil(box.ox1) + 2.0f;
         o.y1 = std::ceil(box.oy1) + 2.0f;
         o.tcws = box.tcws;
+        // A piece the port moves only on one screen (`if=`) is edited for that screen only.
+        if (box.override_index >= 0 && box.override_index < port_n)
+            o.when = hud_port_overrides_.items[static_cast<std::size_t>(box.override_index)].when;
         hud_user_overrides_.items.push_back(std::move(o));
         return hud_user_overrides_.items.back();
     }

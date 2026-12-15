@@ -62,6 +62,10 @@ const dreamcomp::PortInfo kInfo = [] {
     p.pause_in_menu = true;
     // The game supports the Dreamcast mouse and keyboard natively: a double-clicked game has them.
     p.kbm = true;
+    // Launcher: Start Game, Settings, Quit (Controls and Mods are Settings tabs); the owner's
+    // "Outtrigger: Recompiled" logo (frontend/title-logo.png) heads the launcher and settings
+    // (owner, 2026-12-15).
+    p.launcher_minimal = true;
     // The menu's Updates card checks this repository's releases (one request at start; the
     // setting check_updates = false switches it off). update.ps1 in the release installs one.
     p.update_repo = "8bitplusUK/outtrigger-recomp";

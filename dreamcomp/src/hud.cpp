@@ -44,9 +44,12 @@ bool Override::covers(float cx, float cy, std::uint32_t tcw) const noexcept {
     return tcws.empty() || std::find(tcws.begin(), tcws.end(), tcw) != tcws.end();
 }
 
-int Overrides::match(float cx, float cy, std::uint32_t tcw, bool wide) const noexcept {
+int Overrides::match(float cx, float cy, std::uint32_t tcw, bool wide,
+                     const std::vector<char>* active) const noexcept {
     for (int i = static_cast<int>(items.size()) - 1; i >= 0; --i) {
         const Override& o = items[static_cast<std::size_t>(i)];
+        if (active && !(*active)[static_cast<std::size_t>(i)])
+            continue;
         if ((!wide || o.full) && o.covers(cx, cy, tcw))
             return i;
     }
@@ -80,15 +83,16 @@ bool Overrides::load(const std::filesystem::path& file, std::string* error) {
             } else if (key == "anchor") {
                 have_anchor = parse(value, o.anchor);
                 bad |= !have_anchor;
-            } else if (key == "tcw") {
+            } else if (key == "tcw" || key == "if") {
+                std::vector<std::uint32_t>& words_out = key == "tcw" ? o.tcws : o.when;
                 std::istringstream list(value);
                 std::string t;
                 while (std::getline(list, t, ','))
                     if (!t.empty()) {
                         const std::uint32_t w =
                             clean_word(static_cast<std::uint32_t>(std::strtoul(t.c_str(), nullptr, 0)));
-                        if (std::find(o.tcws.begin(), o.tcws.end(), w) == o.tcws.end())
-                            o.tcws.push_back(w);
+                        if (std::find(words_out.begin(), words_out.end(), w) == words_out.end())
+                            words_out.push_back(w);
                     }
             } else if (key == "full") {
                 o.full = value == "1" || value == "true";
@@ -101,7 +105,7 @@ bool Overrides::load(const std::filesystem::path& file, std::string* error) {
         if (bad || !have_rect || !have_anchor) {
             if (error)
                 *error = file.string() + ":" + std::to_string(n) +
-                         ": expected rect=x0,y0,x1,y1 anchor=... [tcw=...] [full=1]";
+                         ": expected rect=x0,y0,x1,y1 anchor=... [tcw=...] [full=1] [if=...]";
             return false;
         }
         items.push_back(std::move(o));
@@ -136,6 +140,13 @@ bool Overrides::save(const std::filesystem::path& file, std::string* error) cons
             }
             if (o.full)
                 out << " full=1";
+            if (!o.when.empty()) {
+                out << " if=";
+                for (std::size_t i = 0; i < o.when.size(); ++i) {
+                    std::snprintf(buf, sizeof buf, "%s0x%08x", i ? "," : "", static_cast<unsigned>(o.when[i]));
+                    out << buf;
+                }
+            }
             out << "\n";
         }
         if (!out) {
@@ -239,6 +250,31 @@ void correct(dream::render::Frame& frame, const PortInfo::HudRule& rule, float a
         }
     const float backdrop_area = rule.backdrop_cover * 640.0f * 480.0f;
     const bool any_overrides = !overrides.items.empty();
+    // `if=` conditions: which overrides apply in this frame (any primitive, flat or not, drawn
+    // with one of the listed texture words).
+    std::vector<char> active;
+    const std::vector<char>* active_ptr = nullptr;
+    if (std::any_of(overrides.items.begin(), overrides.items.end(),
+                    [](const Override& o) { return !o.when.empty(); })) {
+        active.assign(overrides.items.size(), 1);
+        for (std::size_t i = 0; i < overrides.items.size(); ++i) {
+            const auto& when = overrides.items[i].when;
+            if (when.empty())
+                continue;
+            bool seen = false;
+            for (const auto& list : frame.lists) {
+                for (const auto& p : list)
+                    if (std::find(when.begin(), when.end(), texture_word(p)) != when.end()) {
+                        seen = true;
+                        break;
+                    }
+                if (seen)
+                    break;
+            }
+            active[i] = seen ? 1 : 0;
+        }
+        active_ptr = &active;
+    }
 
     // Pass 2: the HUD pieces -- the rule's, plus what an override adds, minus what it stretches.
     std::vector<Item> items;
@@ -251,7 +287,7 @@ void correct(dream::render::Frame& frame, const PortInfo::HudRule& rule, float a
             float x0, x1, y0, y1;
             rect(p, x0, x1, y0, y1);
             const int m = any_overrides ? overrides.match(0.5f * (x0 + x1), 0.5f * (y0 + y1), texture_word(p),
-                                                          x1 - x0 > rule.full_width)
+                                                          x1 - x0 > rule.full_width, active_ptr)
                                         : -1;
             if (m >= 0) {
                 const Anchor a = overrides.items[static_cast<std::size_t>(m)].anchor;

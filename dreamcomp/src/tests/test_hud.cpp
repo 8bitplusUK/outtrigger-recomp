@@ -168,6 +168,42 @@ int main(int argc, char** argv) {
         CHECK(!bad.load(dir / "bad.ini", &err));
     }
 
+    // `if=`: an override that applies only while a given texture is drawn somewhere in the frame.
+    {
+        hud::Overrides ov;
+        hud::Override o;
+        o.x0 = 0; o.y0 = 0; o.x1 = 640; o.y1 = 480; o.anchor = hud::Anchor::Center;
+        o.tcws = {1};
+        o.when = {9};
+        ov.items = {o};
+        const float k = (4.0f / 3.0f) / aspect;
+        {
+            dream::render::Frame f;  // texture 9 absent: the piece keeps its automatic anchor
+            sprite(f, 20, 20, 60, 40, 0.5f, 1);
+            sprite(f, 300, 300, 340, 320, 0.5f, 2);
+            hud::Stats st;
+            hud::correct(f, rule, aspect, true, true, ov, nullptr, st);
+            CHECK(near(left_x(f, 0), 20 * k));  // left third: about the left edge
+        }
+        {
+            dream::render::Frame f;  // texture 9 drawn (anywhere, any size): centred
+            sprite(f, 20, 20, 60, 40, 0.5f, 1);
+            sprite(f, 300, 300, 340, 320, 0.5f, 9);
+            hud::Stats st;
+            hud::correct(f, rule, aspect, true, true, ov, nullptr, st);
+            CHECK(near(left_x(f, 0), 320 + (20 - 320) * k));
+        }
+        CHECK(ov.match(40, 30, 1) == 0);  // no condition list given: every item active
+        std::vector<char> off{0};
+        CHECK(ov.match(40, 30, 1, false, &off) == -1);
+        const auto file = dir / "if.ini";
+        std::string err;
+        CHECK(ov.save(file, &err));
+        hud::Overrides back;
+        CHECK(back.load(file, &err) && back.items.size() == 1 && back.items[0].when.size() == 1 &&
+              back.items[0].when[0] == 9u && back.items[0].tcws.size() == 1);
+    }
+
     // Overrides and full-width pieces: a fade (640 wide) under a large override stays out of
     // the HUD unless the override says full=1.
     {

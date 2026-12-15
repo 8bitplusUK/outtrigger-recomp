@@ -76,7 +76,9 @@ def parse(path):
         # texture: it is saved as 0, which matches untextured pieces (docs/HUD.md).
         tcws = tuple(sorted({clean(int(t, 0)) for t in fields.get("tcw", "").split(",") if t}))
         full = fields.get("full", "") in ("1", "true")
-        out.append((rect, anchor, tcws, full))
+        # if=: the override applies only while one of these textures is drawn (docs/HUD.md)
+        when = tuple(sorted({clean(int(t, 0)) for t in fields.get("if", "").split(",") if t}))
+        out.append((rect, anchor, tcws, full, when))
     return out
 
 
@@ -97,11 +99,11 @@ def merge(entries):
     more -> their union (the same piece saved again a pixel apart)."""
     out = []
     for e in entries:
-        rect, anchor, tcws, full = e
-        for i, (r, an, t, fu) in enumerate(out):
-            if an == anchor and t == tcws and fu == full and overlap(r, rect) >= 0.5:
+        rect, anchor, tcws, full, when = e
+        for i, (r, an, t, fu, wh) in enumerate(out):
+            if an == anchor and t == tcws and fu == full and wh == when and overlap(r, rect) >= 0.5:
                 out[i] = ((min(r[0], rect[0]), min(r[1], rect[1]), max(r[2], rect[2]), max(r[3], rect[3])),
-                          an, t, fu)
+                          an, t, fu, wh)
                 break
         else:
             out.append(e)
@@ -109,12 +111,14 @@ def merge(entries):
 
 
 def fmt(entry):
-    rect, anchor, tcws, full = entry
+    rect, anchor, tcws, full, when = entry
     s = "rect=%s anchor=%s" % (",".join("%g" % v for v in rect), anchor)
     if tcws:
         s += " tcw=" + ",".join("0x%08x" % t for t in tcws)
     if full:
         s += " full=1"
+    if when:
+        s += " if=" + ",".join("0x%08x" % t for t in when)
     return s
 
 
@@ -137,9 +141,9 @@ def main():
     port = parse(dst)
     added = updated = 0
     for entry in user:
-        rect, anchor, tcws, full = entry
-        for i, (r, an, t, fu) in enumerate(port):
-            if r == rect and t == tcws:
+        rect, anchor, tcws, full, when = entry
+        for i, (r, an, t, fu, wh) in enumerate(port):
+            if r == rect and t == tcws and wh == when:
                 if an != anchor or fu != full:
                     port[i] = entry
                     updated += 1

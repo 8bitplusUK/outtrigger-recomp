@@ -103,6 +103,7 @@ private:
         bool live = true;
     };
     std::string title() const;
+    bool title_logo() const;  // the port ships frontend/title-logo.png (replaces the title text)
     void rebuild();
     std::string page_launcher() const;
     std::string page_panel();

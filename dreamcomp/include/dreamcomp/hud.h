@@ -40,6 +40,10 @@ struct Override {
     // editor outline the whole screen as one element, 2026-10-07). For a full-screen picture
     // that is really 4:3 art (Jet Grind Radio's boot notice).
     bool full = false;
+    // `if=0x...,0x...`: the override applies only in frames that draw a piece with one of these
+    // texture words (empty: always). Ties an override to one screen whose pieces share textures
+    // and positions with other screens (Outtrigger's Network Battle dialogs, 2026-12-15).
+    std::vector<std::uint32_t> when;
     bool covers(float cx, float cy, std::uint32_t tcw) const noexcept;
 };
 
@@ -47,11 +51,14 @@ struct Override {
 struct Overrides {
     std::vector<Override> items;
     // Appends the file's entries (missing file: nothing, true). Lines:
-    //   rect=x0,y0,x1,y1 anchor=left|center|right|stretch [tcw=0x...,0x...] [full=1]  # comment
+    //   rect=x0,y0,x1,y1 anchor=left|center|right|stretch [tcw=0x...,0x...] [full=1]
+    //   [if=0x...,0x...]  # comment
     bool load(const std::filesystem::path& file, std::string* error = nullptr);
     bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     // Index, or -1. `wide`: the piece is wider than full_width (only `full` overrides match).
-    int match(float cx, float cy, std::uint32_t tcw, bool wide = false) const noexcept;
+    // `active`: per item, whether its `if=` condition holds this frame (null: all do).
+    int match(float cx, float cy, std::uint32_t tcw, bool wide = false,
+              const std::vector<char>* active = nullptr) const noexcept;
 };
 
 // What the editor shows: one box per element (pieces grouped as the correction groups them) and,
