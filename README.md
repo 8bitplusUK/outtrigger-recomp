@@ -100,6 +100,8 @@ Double-click **`Outtrigger\Outtrigger.exe`**, or the desktop shortcut.
 Dreamcast Broadband Adapter, on the [Dreamcast Live](https://dreamcast.live) servers that the
 community runs for it today. You play against people on this port, on Flycast and on real
 Dreamcasts.
+ISSUE diiscovered. Sometimes the "game server" name is listed as "Kaga-bootstrap.dreamcast.com"
+you need to replace this with "dcnet", then logon.  
 
 ### Switching it on
 
@@ -166,7 +168,8 @@ start-up message says so, and the menu (**F1**) shows it on the Updates card.
 ## Work in Progress (known issues)
 
 - Some in game menu items related to online play and server connection have misaligned text and boarders. This does not affect gameplay.
-- F1 Menu needs improvements. Working on themes. 
+- F1 Menu needs improvements. Working on themes.
+- Sometimes the "game server" name is listed as "Kaga-bootstrap.dreamcast.com". You need to replace this with "dcnet", then logon. This will be resolved in the next version.
 
 ## Credits
 
