@@ -9,7 +9,7 @@
 | picoTCP (Flycast's copy) | `engine/third_party/picotcp/` | GPL-2.0 or GPL-3.0 (used under GPL-2.0; `COPYING` kept) | Altran / TASS Belgium NV and contributors; Flycast changes by flyinghead |
 | asio (not vendored: fetched at configure time) | build tree `_deps/dream_asio-src` | Boost Software License 1.0 | Christopher M. Kohlhoff; commit d3402006e84efb6114ff93e4f2b8508412ed80d5 |
 | QEMU RTL8139 and PCI code (via Flycast) | `engine/runtime/src/net/rtl8139c.cpp`, PCI helpers at the end of `bba.cpp` | MIT-style (notices kept in the files) | Igor Kovalenko, Fabrice Bellard and QEMU contributors |
-| libchdr | `engine/third_party/libchdr` (submodule) | BSD-3-Clause | rtissera |
+| libchdr | `engine/third_party/libchdr` (vendored copy) | BSD-3-Clause | rtissera |
 | toml++ | `engine/third_party/tomlplusplus` | MIT | Mark Gillard |
 | doctest | `engine/third_party/doctest` | MIT | engine tests only |
 | SDL3 | fetched to `.deps/`, not committed | zlib | libsdl.org; shipped as SDL3.dll in Windows packages |
