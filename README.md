@@ -163,6 +163,11 @@ start-up message says so, and the menu (**F1**) shows it on the Updates card.
 - **Check at start: Off** on the Updates card stops the automatic check. **Check for updates**
   still checks when you press it.
 
+## Work in Progress (known issues)
+
+- Some in game menu items related to online play and server connection have misaligned text and boarders. This does not affect gameplay.
+- F1 Menu needs improvements. Working on themes. 
+
 ## Credits
 
 - [dreamcomp](dreamcomp/README.md) by Daniel Gomes Vieira: the port framework, launcher and menu.
