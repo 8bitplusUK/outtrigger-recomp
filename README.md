@@ -100,7 +100,7 @@ Double-click **`Outtrigger\Outtrigger.exe`**, or the desktop shortcut.
 Dreamcast Broadband Adapter, on the [Dreamcast Live](https://dreamcast.live) servers that the
 community runs for it today. You play against people on this port, on Flycast and on real
 Dreamcasts.
-ISSUE diiscovered. Sometimes the "game server" name is listed as "Kaga-bootstrap.dreamcast.com"
+- ISSUE diiscovered. Sometimes the "game server" name is listed as "Kaga-bootstrap.dreamcast.com"
 you need to replace this with "dcnet", then logon.  
 
 ### Switching it on
