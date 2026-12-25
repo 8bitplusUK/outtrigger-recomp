@@ -1,0 +1,39 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Outtrigger",
+  "wikidata": "Q374102",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "project": "Outtrigger: Recompiled",
+  "status": "released",
+  "targets": [
+    "Windows"
+  ],
+  "original": {
+    "region": "USA",
+    "revision": "1.003",
+    "serial": "MK-51102"
+  },
+  "toolchain": [
+    "dreamcomp",
+    "dream-recomp"
+  ],
+  "approach": "Static recompilation of the game's SH-4 code to C++, on a runtime that emulates the Dreamcast's graphics (on Vulkan) and sound hardware.",
+  "maintainers": [
+    {
+      "name": "8bitplus",
+      "link": "https://github.com/8bitplusUK"
+    }
+  ],
+  "links": [
+    {
+      "label": "Releases",
+      "url": "https://github.com/8bitplusUK/outtrigger-recomp/releases"
+    },
+    {
+      "label": "Website",
+      "url": "https://www.8bitplus.co.uk"
+    }
+  ],
+  "notes": "Builds on your PC from your own USA disc image (.gdi). Online play on the Dreamcast Live servers, mouse and keyboard, widescreen up to 21:9 and up to 8x resolution."
+}
