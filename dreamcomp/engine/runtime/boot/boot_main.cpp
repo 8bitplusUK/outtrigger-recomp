@@ -56,9 +56,9 @@
 #ifdef DREAM_WITH_AUDIO
 #include "dream/audio/sink.h"
 #endif
-#ifdef DREAM_WITH_RENDERER
+// Headless builds sleep too (pacing_sleep_until), so <thread> is not the renderer's alone.
 #include <thread>
-
+#ifdef DREAM_WITH_RENDERER
 #include "dream/render/background.h"
 #include "dream/render/display_list.h"
 #include "dream/render/framebuffer.h"
@@ -114,6 +114,10 @@ void print_guest_backtrace() {
 #endif
 }
 
+// CPU cycles the game thread used, set when the title's run ends (dreamcomp; report line). Outside
+// the renderer block: the report prints it in headless builds as well.
+static std::uint64_t g_game_thread_cycles = 0;
+
 #ifdef DREAM_WITH_RENDERER
 // The windowed mode (WP2.3 step 6). Nothing here is constructed without --window, so the default
 // run stays exactly as headless as it was, which is what CI builds and what the emitter's
@@ -133,8 +137,6 @@ void print_guest_backtrace() {
 // written region can be worked out precisely enough to be safe, --framebuffer-writeback turns it
 // on and the default leaves video memory alone. Flycast reaches the same conclusion from the other
 // direction: its framebuffer emulation is off unless a title needs it.
-// CPU cycles the game thread used, set when the title's run ends (dreamcomp; report line).
-static std::uint64_t g_game_thread_cycles = 0;
 
 // Display sync (dreamcomp, --sync-display): when the display refreshes within 0.5 % of the guest's
 // frame rate, the pacing clock runs at the display's rate instead of the guest's. A 59.94 Hz game
@@ -365,6 +367,9 @@ struct Live {
 
     bool start(unsigned scale, bool validation, const std::string& title,
                float render_aspect = 0.0f, bool fullscreen = false) {
+        // The console's reset left this thread in the guest's rounding mode; the Vulkan driver must
+        // not start its threads in it. The same goes for render() and present() below.
+        const dream::fenv::HostScope host_fp;
         scale_ = scale;
         render_aspect_ = want_render_aspect = render_aspect;
         // --render-aspect (dreamcomp): an anamorphic widescreen title still addresses a 640x480
@@ -437,6 +442,7 @@ struct Live {
     // The guest has handed the hardware a display list. Draw it, then put the result where the
     // hardware would have put it.
     void render(const std::vector<std::uint32_t>& stream) {
+        const dream::fenv::HostScope host_fp;
         last_stream = stream;  // kept so F11 can write the list that drew what is on screen
         decoder.reset();
         decoder.feed_stream(stream.data(), stream.size());
@@ -569,6 +575,7 @@ struct Live {
     // Vertical blank: show what the video hardware would be scanning out, and read the keyboard.
     // Returns false when the user has closed the window.
     bool present(std::uint64_t frame, std::uint64_t guest_cycles) {
+        const dream::fenv::HostScope host_fp;
         guest_frame = frame;
         if (!input_polled)
             poll_input();
@@ -2762,10 +2769,14 @@ int main(int argc, char** argv) {
                             // frame starting now could make.
                             const auto now = std::chrono::steady_clock::now();
                             const auto per = std::chrono::duration_cast<std::chrono::steady_clock::duration>(period);
-                            auto snap = [&](std::chrono::steady_clock::time_point t) {
+                            // Returns the clock's own time_point: `per * long long` is a duration
+                            // of long long, which on Linux (int64_t = long) is a different type
+                            // from steady_clock's and made the conditional below ambiguous.
+                            auto snap = [&](std::chrono::steady_clock::time_point t)
+                                -> std::chrono::steady_clock::time_point {
                                 const double k = std::round(static_cast<double>((t - vb).count()) /
                                                             static_cast<double>(per.count()));
-                                return vb + per * static_cast<long long>(k);
+                                return vb + per * static_cast<std::chrono::steady_clock::rep>(k);
                             };
                             const auto budget = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                                 sync.budget(period));

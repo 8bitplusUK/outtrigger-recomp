@@ -55,6 +55,17 @@ TEST_CASE("denormal flushing") {
     CHECK(flushed == 0.0f);
 }
 
+TEST_CASE("HostScope gives host defaults and restores the caller's mode") {
+    using namespace dream::fenv;
+    apply(Mode{Rounding::TowardZero, true});
+    {
+        const HostScope host;
+        CHECK(current() == Mode{Rounding::Nearest, false});
+    }
+    CHECK(current() == Mode{Rounding::TowardZero, true});
+    reset_host();
+}
+
 TEST_CASE("current() reads back what apply() set") {
     using namespace dream::fenv;
     apply(Mode{Rounding::TowardZero, true});

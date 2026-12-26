@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <fcntl.h>
 #include <fstream>
 #include <mutex>
 #include <sstream>
@@ -15,6 +16,12 @@
 #endif
 #include <windows.h>
 #include <winhttp.h>
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char** environ;
 #endif
 
 namespace dreamcomp::update {
@@ -132,9 +139,88 @@ bool http_get(const std::string& url, std::string& body, unsigned long& code, st
     return ok;
 }
 #else
-bool http_get(const std::string&, std::string&, unsigned long&, std::string& err) {
-    err = "update checks are only implemented on Windows";
-    return false;
+// GET through the curl program (no library to link; every desktop Linux has it or installs it
+// with the game: install.sh asks for it). Same short timeouts as on Windows. curl appends the
+// HTTP status on a last line of its own (-w), so a 404 is told apart from no connection.
+bool http_get(const std::string& url, std::string& body, unsigned long& code, std::string& err) {
+    int fds[2];
+    if (pipe(fds) != 0) {
+        err = "no pipe";
+        return false;
+    }
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_adddup2(&fa, fds[1], 1);
+    posix_spawn_file_actions_addclose(&fa, fds[0]);
+    posix_spawn_file_actions_addclose(&fa, fds[1]);
+    posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
+    std::vector<std::string> args = {"curl", "-sS", "-L", "--connect-timeout", "5", "--max-time",
+                                     "10", "-A", "dreamcomp-update-check", "-H",
+                                     "Accept: application/vnd.github+json", "-w", "\n%{http_code}",
+                                     url};
+    std::vector<char*> argv;
+    for (auto& a : args)
+        argv.push_back(a.data());
+    argv.push_back(nullptr);
+    pid_t pid = 0;
+    const int rc = posix_spawnp(&pid, "curl", &fa, nullptr, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&fa);
+    close(fds[1]);
+    if (rc != 0) {
+        close(fds[0]);
+        err = "curl is not installed";
+        return false;
+    }
+    char buf[4096];
+    for (;;) {
+        const ssize_t n = read(fds[0], buf, sizeof buf);
+        if (n <= 0)
+            break;
+        if (body.size() < (1u << 20))  // a release object is a few kB
+            body.append(buf, static_cast<std::size_t>(n));
+    }
+    close(fds[0]);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    const auto nl = body.find_last_of('\n');
+    const std::string tail = nl == std::string::npos ? body : body.substr(nl + 1);
+    if (nl != std::string::npos)
+        body.resize(nl);
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        err = WIFEXITED(status) && WEXITSTATUS(status) == 127
+                  ? "curl is not installed"
+                  : "no connection (curl exit " +
+                        std::to_string(WIFEXITED(status) ? WEXITSTATUS(status) : -1) + ")";
+        return false;
+    }
+    code = std::strtoul(tail.c_str(), nullptr, 10);
+    return true;
+}
+
+// The first terminal program found, with the argument that makes it run a command: the updater
+// shows its progress (and any question) in a window, as update.cmd does on Windows.
+std::vector<std::string> terminal_prefix() {
+    auto on_path = [](const std::string& name) {
+        if (name.find('/') != std::string::npos)
+            return access(name.c_str(), X_OK) == 0;
+        const char* path = std::getenv("PATH");
+        std::stringstream ss(path ? path : "/usr/bin:/bin");
+        std::string dir;
+        while (std::getline(ss, dir, ':'))
+            if (!dir.empty() && access((dir + "/" + name).c_str(), X_OK) == 0)
+                return true;
+        return false;
+    };
+    if (const char* t = std::getenv("TERMINAL"); t && *t && on_path(t))
+        return {t, "-e"};
+    const std::vector<std::vector<std::string>> known = {
+        {"gnome-terminal", "--"}, {"kgx", "--"},  {"ptyxis", "--"},         {"konsole", "-e"},
+        {"xfce4-terminal", "-x"}, {"mate-terminal", "-x"}, {"tilix", "-e"}, {"alacritty", "-e"},
+        {"kitty"},                {"foot"},       {"xterm", "-e"},          {"x-terminal-emulator", "-e"}};
+    for (const auto& k : known)
+        if (on_path(k[0]))
+            return k;
+    return {};
 }
 #endif
 
@@ -246,8 +332,14 @@ int compare_versions(const std::string& a, const std::string& b) {
 std::filesystem::path updater_script(const std::filesystem::path& exe_dir) {
     std::error_code ec;
     const auto root = exe_dir.parent_path();
+#ifdef _WIN32
     const auto script = root / "update.ps1";
-    if (std::filesystem::exists(script, ec) && std::filesystem::exists(root / "install.ps1", ec))
+    const auto installer = root / "install.ps1";
+#else
+    const auto script = root / "update.sh";
+    const auto installer = root / "install.sh";
+#endif
+    if (std::filesystem::exists(script, ec) && std::filesystem::exists(installer, ec))
         return script;
     return {};
 }
@@ -278,9 +370,38 @@ bool launch_updater(const std::filesystem::path& exe_dir, const std::string& tag
     std::printf("update: started %s for %s\n", script.string().c_str(), tag.c_str());
     return true;
 #else
-    (void)exe_dir;
-    (void)tag;
-    return false;
+    const auto script = updater_script(exe_dir);
+    if (script.empty())
+        return false;
+    unsetenv("DREAMCOMP_OVERLAY_KEYS");
+    std::vector<std::string> args = terminal_prefix();
+    const bool windowed = !args.empty();
+    args.insert(args.end(), {"bash", script.string(), "--wait-pid", std::to_string(getpid())});
+    if (!tag.empty())
+        args.insert(args.end(), {"--tag", tag});
+    if (!windowed)
+        args.push_back("--yes");  // no terminal to answer in: update.sh logs to install-logs/
+    std::vector<char*> argv;
+    for (auto& a : args)
+        argv.push_back(a.data());
+    argv.push_back(nullptr);
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_addchdir_np(&fa, script.parent_path().c_str());
+    posix_spawnattr_t at;
+    posix_spawnattr_init(&at);
+    posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSID);  // outlives the game it replaces
+    pid_t pid = 0;
+    const int rc = posix_spawnp(&pid, argv[0], &fa, &at, argv.data(), environ);
+    posix_spawnattr_destroy(&at);
+    posix_spawn_file_actions_destroy(&fa);
+    if (rc != 0) {
+        std::printf("update: could not start %s (%s)\n", script.string().c_str(), argv[0]);
+        return false;
+    }
+    std::printf("update: started %s for %s (%s)\n", script.string().c_str(), tag.c_str(),
+                windowed ? args[0].c_str() : "no terminal found; log in install-logs/update.log");
+    return true;
 #endif
 }
 

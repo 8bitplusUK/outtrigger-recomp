@@ -17,6 +17,13 @@
 #include "dreamcomp/port.h"
 #include "dreamcomp/settings.h"
 
+// The updater the player runs by hand when the menu cannot start it (install folder).
+#ifdef _WIN32
+#define DREAMCOMP_UPDATER_NAME "update.cmd"
+#else
+#define DREAMCOMP_UPDATER_NAME "update.sh"
+#endif
+
 namespace dreamcomp::frontend {
 
 namespace {
@@ -1083,11 +1090,18 @@ std::string MenuUi::tab_online() {
         "Connects the game's Broadband Adapter to the internet, for Network Battle on the "
         "Dreamcast Live servers.<br/><br/>While it is on, the in-game menu stays closed for the "
         "whole session (pausing would stop the match for everyone): quit by closing the window or "
-        "with Alt+F4.<br/><br/>Takes effect when the game next starts.<br/><br/>Can't log on? "
+        "with Alt+F4.<br/><br/>Takes effect when the game next starts."
+#ifdef _WIN32
+        "<br/><br/>Can't log on? "
         "Windows Firewall (or an antivirus firewall) may be blocking the game, mostly on its "
         "first online session: allow the game's .exe when Windows asks (the prompt can be "
         "behind the game window: Alt+Tab), or under Windows Security, Firewall & network "
-        "protection, Allow an app through firewall. Then log on again.",
+        "protection, Allow an app through firewall. Then log on again."
+#else
+        "<br/><br/>Can't log on? A firewall (ufw, firewalld) may be blocking the game's "
+        "outgoing connections: allow them, then log on again."
+#endif
+        ,
         false);
     const std::string dns = draft_.get("online_dns", "dns.flyca.st");
     std::vector<Choice> servers = {{"dns.flyca.st", "Dreamcast Live"}};
@@ -1338,8 +1352,8 @@ std::string MenuUi::update_card() const {
     if (can_update && updater)
         s += "<div id=\"u-update\" class=\"cbtn primary focusable\" act=\"ask-update\">Update now</div>";
     else if (can_update)
-        s += "<div class=\"cbtn primary off\">Update now</div><div class=\"cnote\">Run update.cmd "
-             "in the game's install folder</div>";
+        s += "<div class=\"cbtn primary off\">Update now</div><div class=\"cnote\">Run " DREAMCOMP_UPDATER_NAME
+             " in the game's install folder</div>";
     else
         s += "<div class=\"cbtn primary off\">Update now</div>";
     if (st.state != State::NoService) {
@@ -1662,7 +1676,7 @@ void MenuUi::run_act(const std::string& act, Rml::Event* ev) {
                 host_.exit_game();
         } else {
             modal_ = {"The updater did not start",
-                      "Close the game and run update.cmd in the game's install folder.", ""};
+                      "Close the game and run " DREAMCOMP_UPDATER_NAME " in the game's install folder.", ""};
             dirty_ = true;
         }
     } else if (kind == "ask-quit") {

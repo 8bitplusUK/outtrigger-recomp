@@ -45,4 +45,19 @@ Mode current() noexcept;
 // expects a sane environment (e.g. the renderer).
 void reset_host() noexcept;
 
+// Host defaults for the length of a scope, then the caller's mode again. For calls into host
+// libraries from a thread that runs guest code. Threads a library starts inside the scope inherit
+// the host mode (Linux copies MXCSR to new threads): Mesa's software Vulkan driver rasterises on
+// such threads, and under round-toward-zero its mirrored texture coordinates leave the texture.
+class HostScope {
+public:
+    HostScope() noexcept : saved_(current()) { reset_host(); }
+    ~HostScope() { apply(saved_); }
+    HostScope(const HostScope&) = delete;
+    HostScope& operator=(const HostScope&) = delete;
+
+private:
+    Mode saved_;
+};
+
 }  // namespace dream::fenv

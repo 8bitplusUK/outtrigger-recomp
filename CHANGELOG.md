@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.2 Linux (2026-12-23)
+
+The first Linux version: the same game as 1.1.2, nothing changes on Windows. Notes:
+[docs/releases/1.1.2-linux.md](docs/releases/1.1.2-linux.md).
+
+- `install.sh` / `update.sh`: first-run recompile and updater for Linux, the same steps as
+  `install.ps1` / `update.ps1` (apt/dnf/pacman packages; pinned SDL3 built static, FreeType,
+  RmlUi, asio; prebuilt SPIR-V; disc check; source-hash stamps; `Outtrigger/outtrigger`, menu
+  entry, optional desktop shortcut). `installer/install_helper.py` does the downloads, stamps and
+  settings.
+- dreamcomp on Linux: update check through `curl`, Update now opens `update.sh` in a terminal,
+  Restart, `last-session.log` when started from the desktop, menu texts name `update.sh`.
+- Renderer threads use host floating-point rounding (`fenv::HostScope`): on Linux they inherited
+  the guest's round-toward-zero mode, which broke mirrored textures in llvmpipe.
+- Linux build fixes (headless and windowed builds).
+
 ## 1.1.2 (2026-12-15)
 
 Notes: [docs/releases/1.1.2.md](docs/releases/1.1.2.md).

@@ -53,6 +53,10 @@
 #include <windows.h>
 #include <fcntl.h>
 #include <io.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 namespace dreamcomp {
@@ -82,6 +86,12 @@ std::filesystem::path exe_dir(const std::string& argv0) {
     const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
         return std::filesystem::path(buf).parent_path();
+#elif defined(__linux__)
+    // Started from a desktop entry or a symlink, argv[0] need not be the real file.
+    std::error_code lec;
+    const auto self = std::filesystem::read_symlink("/proc/self/exe", lec);
+    if (!lec && !self.empty())
+        return self.parent_path();
 #endif
     std::error_code ec;
     auto p = std::filesystem::absolute(argv0, ec);
@@ -275,6 +285,31 @@ public:
                 }
             }
         }
+#else
+        // Started from the desktop (menu entry, file manager, Restart): no terminal shows the
+        // output, so it goes to last-session.log in the settings folder, as on Windows. Started
+        // from a terminal, or with its output already redirected somewhere: unchanged.
+        if (bare && !isatty(1) && !isatty(2)) {
+            struct stat st {};
+            const bool redirected_to_file = fstat(1, &st) == 0 && S_ISREG(st.st_mode);
+            if (!redirected_to_file) {
+                const auto dir = default_config_dir(id);
+                std::error_code ec;
+                std::filesystem::create_directories(dir, ec);
+                const auto log = dir / "last-session.log";
+                const int fd = open(log.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+                if (fd >= 0) {
+                    std::fflush(stdout);
+                    std::fflush(stderr);
+                    dup2(fd, 1);
+                    dup2(fd, 2);
+                    close(fd);
+                    std::setvbuf(stdout, nullptr, _IONBF, 0);
+                    std::setvbuf(stderr, nullptr, _IONBF, 0);
+                    std::printf("dreamcomp: this session's log (%s)\n", log.string().c_str());
+                }
+            }
+        }
 #endif
         // Launcher flags are dreamcomp's alone: take them out before the engine parses.
         const bool want_launcher = has_flag(args, "--launcher");
@@ -334,6 +369,9 @@ public:
         // player's choices, and everything below builds the engine's flags from them.
         // Updates (dreamcomp/update.h): one background request when someone plays -- not in
         // scripted reports or menu screenshots -- unless the player switched checks off.
+        // The check lives in the frontend library (update_check.cpp): a headless build has no menu
+        // to show it in, and does not link it.
+#ifdef DREAMCOMP_WITH_FRONTEND
         if (g_port && g_port->update_repo) {
             update::configure(g_port->update_repo, port_version_ref());
             const char* over = std::getenv("DREAMCOMP_UPDATE_URL");
@@ -341,6 +379,7 @@ public:
             if ((over && *over) || (playing && g_settings.get("check_updates") != "false"))
                 update::start_check();
         }
+#endif
         if (!shot.empty() || (play && !no_launcher))
             run_launcher(args, shot, shot_tab, shot_size);
         // `--set` is parsed after this, but the texture keys decide which engine flags to add

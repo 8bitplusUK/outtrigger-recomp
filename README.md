@@ -1,15 +1,18 @@
-# Outtrigger: native Windows recompilation
+# Outtrigger: native Windows and Linux recompilation
 
 Brought to you by **8bitplus** ([www.8bitplus.co.uk](https://www.8bitplus.co.uk)).
 
 **Version 1.1.2**: online play is back (1.1.0); 1.1.2 fixes the Network Battle screens in
 widescreen and the attract movie, adds the new logo and a shorter start menu, and adds help
 for logging on. See [CHANGELOG.md](CHANGELOG.md) and [the release notes](docs/releases/1.1.2.md).
+**1.1.2 for Linux** is the first Linux version ([notes](docs/releases/1.1.2-linux.md)): the same
+game, built on your Linux PC by `install.sh`. See [Linux](#linux) below.
 
 A static recompilation of the Sega Dreamcast game *Outtrigger* (USA, MK-51102) to a native
-Windows program, built with [dreamcomp](dreamcomp/README.md) on
+Windows (or Linux) program, built with [dreamcomp](dreamcomp/README.md) on
 [dream-recomp](https://github.com/phobos665/dream-recomp). The game's SH-4 machine code is
-translated into C++. The console's hardware is emulated: the PowerVR2 graphics run on Vulkan, and
+translated into C++. On Linux it is the same game, built the same way (see [Linux](#linux)).
+The console's hardware is emulated: the PowerVR2 graphics run on Vulkan, and
 the AICA sound chip is emulated too.
 
 **This repository contains no game data.** You need your own copy of the disc, dumped to a
@@ -188,6 +191,65 @@ start-up message says so, and the menu (**F1**) shows it on the Updates card.
   game you had stays in `Outtrigger\` and still works.
 - **Check at start: Off** on the Updates card stops the automatic check. **Check for updates**
   still checks when you press it.
+
+## Linux
+
+The same game runs natively on Linux: same features, same online play, and the same memory card
+format. The installer, `install.sh`, builds it from your disc on your own PC, like `install.cmd`
+does on Windows.
+
+### Requirements
+
+- A 64-bit Linux desktop. **Tested on Ubuntu 24.04 LTS (X11 session)**; Wayland sessions are
+  supported by SDL3 but were not tested yet. The installer also
+  knows the package names for Fedora (dnf) and Arch (pacman), but those were not tested yet.
+- A GPU with a Vulkan driver: Mesa (Intel, AMD) or NVIDIA's driver. Tested on an Intel HD
+  Graphics 4400 from 2014, which runs the game at a steady 60 Hz.
+- Your *Outtrigger* disc image, as for Windows (USA, MK-51102, `.gdi` with its track files).
+- About 3 GB of free disk space, and 15 to 45 minutes of compiling the first time. The installer
+  installs the build packages it needs with your package manager (it asks first, and `sudo` asks
+  for your password): clang, CMake, Ninja, Python 3, curl and the development files for X11,
+  Wayland, sound (PipeWire, PulseAudio, ALSA) and Vulkan. Ubuntu 24.04 or newer, Fedora 39 or
+  newer, or a current Arch has new enough versions (clang 17+, CMake 3.24+).
+
+### Install
+
+1. Download this repository (**Code → Download ZIP**, or the release's source zip) and extract it
+   to a folder of your choice, for example `~/Games/Outtrigger`.
+2. Copy your disc image (the `.gdi` and all its track files) into that folder, next to
+   `install.sh`.
+3. Open a terminal in that folder and run:
+
+   ```
+   bash install.sh
+   ```
+
+   It finds the `.gdi` by itself (or asks for it), checks and installs the build packages,
+   downloads SDL3, FreeType, RmlUi and asio (each checked against a fixed SHA-256), verifies the
+   disc, recompiles the game and puts it in **`Outtrigger/`**. It adds **Outtrigger** to your
+   applications menu and offers a desktop shortcut.
+
+Logs of each step are kept in `install-logs/`. Option: `bash install.sh --gdi /path/game.gdi`
+uses a disc image somewhere else. Keep the disc image where it is after installing.
+
+### Play
+
+Start **Outtrigger** from your applications menu or the desktop shortcut, or run
+`Outtrigger/outtrigger`. Everything in [Play](#play) and [Online play](#online-play) above is the
+same, except:
+
+- Settings, the memory card and `last-session.log` are in `~/.config/dreamcomp/outtrigger/`.
+  The log is written when the game is started from the menu or a shortcut; started from a
+  terminal, the game prints it there instead.
+- Online play: there is no firewall prompt. Most desktops let the game connect out without one;
+  if you use a firewall (ufw, firewalld) that blocks outgoing connections, allow the game.
+
+### Updates
+
+As on Windows: the game checks GitHub once at start, and **Update now** on the Updates card closes
+the game and opens the updater in a terminal window. It downloads the new release, rebuilds what
+changed and starts the game again. Or close the game and run `bash update.sh` in the game's
+folder. Your disc image, memory card and settings are kept.
 
 ## Work in Progress (known issues)
 
